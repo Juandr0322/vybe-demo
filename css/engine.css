@@ -33,3 +33,33 @@
 .vy-btn.primary { background: #121212; border-color: #121212; color: #FFFFFF; }
 .vy-btn.block { width: 100%; }
 .vy-btn:focus-visible { outline: 2px solid var(--vy-accent); outline-offset: 2px; }
+
+/* ---------- D: quality of life (units toggle, camera views, loading placeholder) ---------- */
+/* in | cm toggle, top-right of the Store header and the Fit header. */
+.vy-has-units { position: relative; }
+.vy-units { position: absolute; top: 0; right: 0; display: inline-flex; border: 1px solid var(--vy-line); border-radius: 999px; background: var(--vy-card); overflow: hidden; z-index: 1; }
+.vy-units button { min-height: var(--vy-touch); min-width: var(--vy-touch); padding: 0 14px; border: 0; background: transparent; color: var(--vy-muted); font: 600 13px var(--font-mono, ui-monospace, monospace); cursor: pointer; }
+.vy-units button + button { border-left: 1px solid var(--vy-line); }
+.vy-units button[aria-pressed="true"] { background: var(--vy-ink); color: #FFFFFF; }
+.vy-units button:focus-visible { outline: 2px solid var(--vy-accent); outline-offset: -2px; }
+
+/* Front / Side / Back, bottom-right of the Fit stage (Look / Fit map sit top-right, the drag hint bottom-left). */
+.vy-cam { position: absolute; right: 12px; bottom: 12px; z-index: 3; display: flex; gap: 6px; }
+.vy-cambtn { min-height: var(--vy-touch); min-width: var(--vy-touch); padding: 0 12px; border-radius: 999px; border: 1px solid var(--vy-line); background: var(--vy-card); color: var(--vy-ink);
+  font: 600 13px var(--font-body, system-ui, sans-serif); cursor: pointer; box-shadow: 0 1px 2px rgba(0, 0, 0, .06); }
+.vy-cambtn[aria-pressed="true"] { background: var(--vy-ink); border-color: var(--vy-ink); color: #FFFFFF; }
+.vy-cambtn:focus-visible { outline: 2px solid var(--vy-accent); outline-offset: 2px; }
+body:not(.has-3d) .vy-cam { display: none; }
+@media (max-width: 420px) { .vy-cambtn { padding: 0 10px; font-size: 12.5px; } .vy-cam { gap: 4px; right: 10px; bottom: 10px; } }
+
+/* 3D loading: a soft pulsing silhouette while three.js loads. */
+body:not(.has-3d):not(.no-3d) .stage .msg.loading { align-content: end; padding-bottom: 18px; color: var(--vy-muted); }
+body:not(.has-3d):not(.no-3d) .stage .msg.loading::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 10%; bottom: 22%; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 220'%3E%3Cg fill='%23C9CCD3'%3E%3Ccircle cx='50' cy='22' r='15'/%3E%3Cpath d='M28 44h44c9 0 15 6 16 15l5 56c1 5-6 7-8 2l-9-46-2 50 3 88c0 6-9 7-10 1l-9-80h-4l-9 80c-1 6-10 5-10-1l3-88-2-50-9 46c-2 5-9 3-8-2l5-56c1-9 7-15 16-15z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  animation: vy-pulse 1.4s ease-in-out infinite alternate;
+}
+@keyframes vy-pulse { from { opacity: .35; } to { opacity: .85; } }
+@media (prefers-reduced-motion: reduce) {
+  body:not(.has-3d):not(.no-3d) .stage .msg.loading::before { animation: none; opacity: .6; }
+}

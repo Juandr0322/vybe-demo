@@ -754,7 +754,7 @@ function printTexture(it){
       const C = (Vy.fabric && Vy.fabric.STATUS_COLOR) || {};
       box.innerHTML =
         '<div class="vy-fitctl-row">' +
-        '<button type="button" class="vy-fitbtn" data-action="vy-look" aria-label="Change hair style and colour">Look</button>' +
+        '<button type="button" class="vy-fitbtn" data-action="vy-look" aria-label="Look: change hair style and colour">Look</button>' +
         '<button type="button" class="vy-fitbtn" data-action="fit-map" aria-pressed="false" aria-label="Fit map: colour the garment by fit">Fit map</button>' +
         '</div>' +
         '<div class="vy-legend" hidden role="list" aria-label="Fit map legend">' +
