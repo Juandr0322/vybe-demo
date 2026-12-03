@@ -354,3 +354,59 @@ test('template imports cleanly', () => {
   assert.deepEqual(plain(r.errors), []);
   assert.equal(r.products.length, 2);
 });
+
+/* ---------- E3: garment lengths (rise, sleeve, body length) ---------- */
+test('length headers map to rise, sleeve and body', () => {
+  const cases = {
+    rise: 'rise', 'Front Rise': 'rise', 'front_rise_cm': 'rise', 'Rise (in)': 'rise',
+    sleeve: 'sleeve', 'Sleeve Length': 'sleeve', 'sleeve length (cm)': 'sleeve', 'Sleeve (in)': 'sleeve',
+    length: 'body', 'Body length': 'body', 'Back Length': 'body', 'HPS length': 'body', 'Length (cm)': 'body', 'Body length (in)': 'body',
+    'Leg length': 'inseam', 'Inseam length': 'inseam',
+  };
+  for (const [h, f] of Object.entries(cases)) assert.equal(C.autoMap([h])[0].field, f, h);
+  const m = C.autoMap(['Front rise (cm)', 'Sleeve length', 'HPS length "']);
+  assert.deepEqual(plain(m.map((x) => [x.field, x.unit])), [['rise', 'cm'], ['sleeve', 'auto'], ['body', 'in']]);
+  assert.ok(plain(C.FIELDS).some(([f]) => f === 'sleeve'));
+});
+
+test('lengths are stored per size in cm, only the present ones, never in the chart', () => {
+  const r = build('Product,Category,Size,Chest (in),Waist (in),Sleeve length,Body length,Front rise\n' +
+    'Tee,tee,S,34-36,28-30,8,27,\nTee,tee,M,36-39,30-33,8.5-9,28,\nTee,tee,L,39-42,33-36,,,\n');
+  assert.deepEqual(plain(r.errors), []);
+  const p = r.products[0];
+  assert.deepEqual(plain(p.lengths), { S: { sleeve: 20.3, body: 68.6 }, M: { sleeve: 22.2, body: 71.1 } });
+  assert.deepEqual(plain(p.chart.S), { chest: [34, 36], waist: [28, 30] });
+  assert.equal(r.units.sleeve, 'in', 'follows the inch columns');
+  // cm columns: lengths follow; a bare length column in a cm sheet is cm too.
+  const m = build('Product,Category,Size,Waist,Hips,Rise,Length\nJean,jeans,30,75-78,96-100,26,104\nJean,jeans,32,80-83,100-104,27,105\n');
+  assert.deepEqual(plain(m.units), { waist: 'cm', hip: 'cm', rise: 'cm', body: 'cm' });
+  assert.deepEqual(plain(m.products[0].lengths), { 30: { rise: 26, body: 104 }, 32: { rise: 27, body: 105 } });
+  // Header unit wins; flat sheets never double lengths.
+  const f = build('Product,Category,Size,Chest,Sleeve (cm),Measured\nShirt,shirt,M,51-54,62,flat\nShirt,shirt,L,54-57,63,flat\n');
+  assert.deepEqual(plain(f.products[0].lengths), { M: { sleeve: 62 }, L: { sleeve: 63 } });
+  // No length columns: no lengths key at all.
+  assert.equal(build('Product,Category,Size,Waist\nJean,jeans,30,29.5-30.5\nJean,jeans,32,31.5-32.5\n').products[0].lengths, undefined);
+});
+
+test('length values: bad numbers are row errors, odd ones warnings', () => {
+  const r = build('Product,Category,Size,Chest (in),Sleeve (in)\nTee,tee,S,34-36,long\nTee,tee,M,36-39,80\nTee,tee,L,39-42,9\n');
+  assert.ok(msgs(r.errors).some((m) => /Sleeve "long"|Sleeve .*isn't a number/.test(m)), msgs(r.errors).join('|'));
+  assert.ok(msgs(r.warnings).some((m) => /Sleeve 80 in .* outside the usual range/.test(m)), msgs(r.warnings).join('|'));
+});
+
+test('lengths survive export and re-import; the clean sample carries them', () => {
+  const r = build(read('samples/northline-catalog.csv'));
+  const tee = byName(r, 'Everyday Pocket Tee'), jean = byName(r, 'Slim Taper Jean');
+  assert.deepEqual(plain(tee.lengths.M), { sleeve: 21.6, body: 73.7 });
+  assert.deepEqual(plain(jean.lengths['30']), { rise: 25.4 });
+  assert.equal(byName(r, 'Classic Denim Jacket').lengths, undefined);
+  const again = build(C.exportCSV(r.products));
+  for (const p of r.products) {
+    const q = byName(again, p.name);
+    assert.deepEqual(Object.keys(q.lengths || {}), Object.keys(p.lengths || {}), p.name);
+    for (const s of Object.keys(p.lengths || {})) for (const d of Object.keys(p.lengths[s])) assert.ok(Math.abs(q.lengths[s][d] - p.lengths[s][d]) <= 0.2, `${p.name} ${s} ${d}`);
+  }
+  const t = build(C.TEMPLATE_CSV);
+  assert.deepEqual(plain(t.products[1].lengths.S), { sleeve: 20.3, body: 69.9 });
+  assert.equal(C.TEMPLATE_CSV.split('\r\n')[0].split(',').slice(0, 14).join(','), 'Product,Handle,Category,Size,Chest (in),Waist (in),Hips (in),Inseam (in),Material,Content,Fit,Color,Price,Description');
+});

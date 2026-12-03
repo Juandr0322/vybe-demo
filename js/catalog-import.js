@@ -11,11 +11,17 @@
   const r1 = (x) => Math.round(x * 10) / 10;
   const CM = 2.54;
   const MEAS_DIMS = ['chest', 'waist', 'hip'];
-  const ALL_DIMS = ['chest', 'waist', 'hip', 'inseam'];
-  const DIM_LABEL = { chest: 'Chest', waist: 'Waist', hip: 'Hips', inseam: 'Inseam' };
+  // Garment lengths (optional): stored per size in cm as p.lengths[size] = {rise, sleeve, body}.
+  const LEN_DIMS = ['rise', 'sleeve', 'body'];
+  const ALL_DIMS = ['chest', 'waist', 'hip', 'inseam'].concat(LEN_DIMS);
+  const DIM_LABEL = { chest: 'Chest', waist: 'Waist', hip: 'Hips', inseam: 'Inseam', rise: 'Rise', sleeve: 'Sleeve', body: 'Body length' };
   const FIT_EASE_IN = { slim: 1.5, regular: 3, relaxed: 5 };
   // Plausible BODY measurements in inches (inseam is the garment's inside leg).
   const PLAUSIBLE = { chest: [24, 64], waist: [18, 60], hip: [26, 66], inseam: [20, 40] };
+  // Plausible garment lengths in inches (rise: crotch to waistband; sleeve: shoulder or centre back to cuff; body: HPS to hem).
+  const PLAUSIBLE_LEN = { rise: [5, 18], sleeve: [3, 40], body: [12, 62] };
+  // Without a unit in the header, a length column follows the other measurement columns' unit; else the size of the numbers.
+  const LEN_LINE = { rise: 18, sleeve: 40, body: 45 };
 
   /* ---------- reading delimited text ---------- */
   function countOutsideQuotes(line, ch) {
@@ -99,6 +105,9 @@
     ['waist', 'Waist'],
     ['hip', 'Hips'],
     ['inseam', 'Inseam'],
+    ['rise', 'Rise'],
+    ['sleeve', 'Sleeve length'],
+    ['body', 'Body length'],
     ['material', 'Material'],
     ['content', 'Fabric content'],
     ['fit', 'Fit'],
@@ -121,6 +130,10 @@
     waist: ['waist', 'waist girth', 'waist circumference', 'waist width'],
     hip: ['hip', 'hips', 'seat', 'hip seat', 'hips seat', 'hip girth', 'hip circumference', 'hip width'],
     inseam: ['inseam', 'inside leg', 'leg', 'inner leg', 'leg length', 'inseam length'],
+    rise: ['rise', 'front rise', 'rise length', 'front rise length'],
+    sleeve: ['sleeve', 'sleeves', 'sleeve length', 'arm length', 'sleeve from shoulder', 'cb sleeve', 'center back sleeve', 'centre back sleeve'],
+    body: ['length', 'body length', 'back length', 'hps length', 'length from hps', 'front length', 'garment length', 'total length',
+      'cb length', 'center back length', 'centre back length', 'shirt length', 'top length', 'dress length', 'jacket length', 'full length'],
     material: ['material', 'fabric', 'main fabric', 'main material', 'fabric type'],
     content: ['content', 'composition', 'fabric content', 'fibre content', 'fiber content', 'fabric composition', 'material content'],
     fit: ['fit', 'fit type', 'cut'],
@@ -164,6 +177,10 @@
     if (words.includes('waist')) hits.push('waist');
     if (words.some((w) => w === 'hip' || w === 'hips' || w === 'seat')) hits.push('hip');
     if (words.includes('inseam') || /\binside leg\b/.test(key)) hits.push('inseam');
+    if (words.includes('rise')) hits.push('rise');
+    if (words.includes('sleeve') || words.includes('sleeves')) hits.push('sleeve');
+    if (!hits.length && words.includes('length') && !words.includes('leg') && !words.includes('inseam') &&
+      words.some((w) => ['body', 'back', 'hps', 'front', 'garment', 'total', 'cb'].includes(w))) hits.push('body');
     return hits.length === 1 ? hits[0] : '';
   }
 
@@ -441,6 +458,13 @@
         const v = parseRange(get(x.r, d));
         if (v && !v.bad && !v.unit) ((p.flat && d !== 'inseam') ? flatV : body).push((v.min + v.max) / 2);
       }));
+      if (LEN_DIMS.includes(d)) {
+        const sys = new Set(['chest', 'waist', 'hip', 'inseam'].filter((x) => out.units[x]).map((x) => out.units[x]));
+        if (sys.size === 1) { out.units[d] = Array.from(sys)[0]; return; }
+        const m = median(body.concat(flatV));
+        out.units[d] = m != null && m > LEN_LINE[d] ? 'cm' : 'in';
+        return;
+      }
       out.units[d] = body.length ? guessUnit(body, d, false) : guessUnit(flatV, d, true);
     });
 
@@ -466,7 +490,7 @@
       const ease = FIT_EASE_IN[fit || 'regular'];
 
       // Rows -> sizes.
-      const chart = {}, sizeRow = {}, sizesSeen = [];
+      const chart = {}, sizeRow = {}, sizesSeen = [], lengths = {};
       g.rows.forEach((x) => {
         const size = get(x.r, p.sizeField);
         const vals = {};
@@ -480,7 +504,7 @@
           vals[d] = v;
         });
         const hasMeas = MEAS_DIMS.some((d) => vals[d]);
-        if (!size && !hasMeas && !vals.inseam && !bad) return; // a blank or image-only row (Shopify), not a size
+        if (!size && !hasMeas && !vals.inseam && !LEN_DIMS.some((d) => vals[d]) && !bad) return; // a blank or image-only row (Shopify), not a size
         if (bad) { errors.push({ row: x.line, msg: bad }); out.skipped++; return; }
         if (!size) { errors.push({ row: x.line, msg: `${label} has no size.` }); out.skipped++; return; }
         if (!hasMeas) { errors.push({ row: x.line, msg: `${label} size ${size} has no chest, waist or hips.` }); out.skipped++; return; }
@@ -488,9 +512,16 @@
           errors.push({ row: x.line, msg: `Size ${size} of ${label} is listed twice (first on row ${sizeRow[size]}). Kept the first one.` });
           out.skipped++; return;
         }
-        const c = {};
+        const c = {}, len = {};
         Object.entries(vals).forEach(([d, v]) => {
           const unit = v.unit || out.units[d];
+          if (LEN_DIMS.includes(d)) { // garment lengths: never doubled, a range becomes its middle, stored in cm
+            const mid = (v.min + v.max) / 2, cmv = unit === 'cm' ? mid : mid * CM, inch = cmv / CM;
+            const [a, b] = PLAUSIBLE_LEN[d];
+            if (inch < a || inch > b) warnings.push({ row: x.line, msg: `${DIM_LABEL[d]} ${r1(inch)} in for ${label} ${size} is outside the usual range (${a}–${b} in). Check the units.` });
+            len[d] = r1(cmv);
+            return;
+          }
           let lo = unit === 'cm' ? v.min / CM : v.min, hi = unit === 'cm' ? v.max / CM : v.max;
           if (d === 'inseam') { c.inseam = r1((lo + hi) / 2); return; }
           if (p.flat) { lo = lo * 2 - ease; hi = hi * 2 - ease; }
@@ -506,6 +537,7 @@
           }
         });
         chart[size] = c; sizeRow[size] = x.line; sizesSeen.push(size);
+        if (Object.keys(len).length) lengths[size] = len;
         out.usedRows++;
       });
       if (!sizesSeen.length) { warnings.push({ product: label, msg: `${quote(label)} has no usable sizes, so it was skipped.` }); return; }
@@ -560,6 +592,8 @@
       };
       if (content) product.content = content;
       if (fit) product.fit = fit;
+      const lenSizes = sizes.filter((s) => lengths[s]);
+      if (lenSizes.length) product.lengths = Object.fromEntries(lenSizes.map((s) => [s, lengths[s]]));
       product.imported = true;
       out.products.push(product);
     });
@@ -579,16 +613,21 @@
     const s = v == null ? '' : String(v);
     return /[",\r\n]/.test(s) || /^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   };
-  const EXPORT_HEAD = ['Product', 'Handle', 'Category', 'Size', 'Chest (in)', 'Waist (in)', 'Hips (in)', 'Inseam (in)', 'Material', 'Content', 'Fit', 'Color', 'Price', 'Description'];
+  // Length columns go last, so the first 14 columns are the same as before.
+  const EXPORT_HEAD = ['Product', 'Handle', 'Category', 'Size', 'Chest (in)', 'Waist (in)', 'Hips (in)', 'Inseam (in)', 'Material', 'Content', 'Fit', 'Color', 'Price', 'Description',
+    'Rise (in)', 'Sleeve (in)', 'Body length (in)'];
   function exportCSV(products) {
     const lines = [EXPORT_HEAD.join(',')];
     (products || []).forEach((p) => {
       (p.sizes || []).forEach((s, i) => {
         const c = (p.chart || {})[s] || {};
         const rng = (d) => (p.sizeDims.includes(d) && Array.isArray(c[d]) ? fmt(c[d][0]) + '-' + fmt(c[d][1]) : '');
+        const L = (p.lengths && p.lengths[s]) || {};
+        const len = (d) => (typeof L[d] === 'number' && Number.isFinite(L[d]) ? fmt(r1(L[d] / CM)) : '');
         lines.push([
           p.name, p.id, p.sub, s, rng('chest'), rng('waist'), rng('hip'), typeof c.inseam === 'number' ? fmt(c.inseam) : '',
           p.material || '', p.content || '', p.fit || '', p.colorName || '', p.price == null ? '' : p.price, i === 0 ? p.blurb || '' : '',
+          len('rise'), len('sleeve'), len('body'),
         ].map(csvCell).join(','));
       });
     });
@@ -596,10 +635,10 @@
   }
   const TEMPLATE_CSV = [
     EXPORT_HEAD.join(','),
-    'Example Straight Jean,example-straight-jean,jeans,28,,27.5-28.5,35-37,30,denim,98% cotton 2% elastane,regular,indigo,98,Body measurements in inches. One row per size.',
-    'Example Straight Jean,example-straight-jean,jeans,30,,29.5-30.5,37-39,31,denim,98% cotton 2% elastane,regular,indigo,98,',
-    'Example Crew Tee,example-crew-tee,tee,S,34-36,28-30,,,cotton,100% cotton,regular,white,32,Use a range like 34-36 or one number.',
-    'Example Crew Tee,example-crew-tee,tee,M,36-39,30-33,,,cotton,100% cotton,regular,white,32,',
+    'Example Straight Jean,example-straight-jean,jeans,28,,27.5-28.5,35-37,30,denim,98% cotton 2% elastane,regular,indigo,98,Body measurements in inches. One row per size. Rise / sleeve / body length are optional garment lengths.,10.5,,',
+    'Example Straight Jean,example-straight-jean,jeans,30,,29.5-30.5,37-39,31,denim,98% cotton 2% elastane,regular,indigo,98,,10.75,,',
+    'Example Crew Tee,example-crew-tee,tee,S,34-36,28-30,,,cotton,100% cotton,regular,white,32,Use a range like 34-36 or one number.,,8,27.5',
+    'Example Crew Tee,example-crew-tee,tee,M,36-39,30-33,,,cotton,100% cotton,regular,white,32,,,8.25,28.5',
     '',
   ].join('\r\n');
 
@@ -635,7 +674,7 @@
   /* ---------- samples (copies of samples/*.csv; fetch of local files fails on file://) ---------- */
   /*@@SAMPLES_BEGIN@@*/
   const SAMPLES = {
-    clean: "Product,Handle,Category,Size,Chest (in),Waist (in),Hips (in),Inseam (in),Material,Content,Fit,Color,Price,Description\nSlim Taper Jean,slim-taper-jean,Jeans,26,,25.5-26.5,34-35.5,30,denim,98% cotton 2% elastane,slim,indigo,98,\"Slim through the hip and thigh, tapered to the ankle. Stretch denim.\"\nSlim Taper Jean,slim-taper-jean,Jeans,28,,27.5-28.5,35.5-37.5,30,denim,98% cotton 2% elastane,slim,indigo,98,\nSlim Taper Jean,slim-taper-jean,Jeans,30,,29.5-30.5,37.5-39.5,31,denim,98% cotton 2% elastane,slim,indigo,98,\nSlim Taper Jean,slim-taper-jean,Jeans,32,,31.5-32.5,39.5-41.5,31,denim,98% cotton 2% elastane,slim,indigo,98,\nSlim Taper Jean,slim-taper-jean,Jeans,34,,33.5-34.5,41.5-43.5,32,denim,98% cotton 2% elastane,slim,indigo,98,\nSlim Taper Jean,slim-taper-jean,Jeans,36,,35.5-36.5,43.5-45.5,32,denim,98% cotton 2% elastane,slim,indigo,98,\nRelaxed Carpenter Jean,relaxed-carpenter-jean,Jeans,26,,25-27,35-37,30,denim,100% cotton,relaxed,light blue,108,\"Roomy through the seat and leg, with a hammer loop. Rigid cotton denim.\"\nRelaxed Carpenter Jean,relaxed-carpenter-jean,Jeans,28,,27-29,37-39,30,denim,100% cotton,relaxed,light blue,108,\nRelaxed Carpenter Jean,relaxed-carpenter-jean,Jeans,30,,29-31,39-41,31,denim,100% cotton,relaxed,light blue,108,\nRelaxed Carpenter Jean,relaxed-carpenter-jean,Jeans,32,,31-33,41-43,31,denim,100% cotton,relaxed,light blue,108,\nRelaxed Carpenter Jean,relaxed-carpenter-jean,Jeans,34,,33-35,43-45,32,denim,100% cotton,relaxed,light blue,108,\nRelaxed Carpenter Jean,relaxed-carpenter-jean,Jeans,36,,35-37,45-47,32,denim,100% cotton,relaxed,light blue,108,\nClassic Denim Jacket,classic-denim-jacket,Denim jacket,XS,32-34,26-28,,,denim,100% cotton,regular,denim,138,\"The trucker jacket: chest pockets, button front, sits at the hip.\"\nClassic Denim Jacket,classic-denim-jacket,Denim jacket,S,34-36,28-30,,,denim,100% cotton,regular,denim,138,\nClassic Denim Jacket,classic-denim-jacket,Denim jacket,M,36-39,30-33,,,denim,100% cotton,regular,denim,138,\nClassic Denim Jacket,classic-denim-jacket,Denim jacket,L,39-42,33-36,,,denim,100% cotton,regular,denim,138,\nClassic Denim Jacket,classic-denim-jacket,Denim jacket,XL,42-45,36-39,,,denim,100% cotton,regular,denim,138,\nEveryday Pocket Tee,everyday-pocket-tee,T-shirt,XS,31-33,25-27,,,cotton,100% cotton,regular,white,32,\"Midweight jersey with a chest pocket.\"\nEveryday Pocket Tee,everyday-pocket-tee,T-shirt,S,33-35.5,27-29.5,,,cotton,100% cotton,regular,white,32,\nEveryday Pocket Tee,everyday-pocket-tee,T-shirt,M,35.5-38.5,29.5-32.5,,,cotton,100% cotton,regular,white,32,\nEveryday Pocket Tee,everyday-pocket-tee,T-shirt,L,38.5-41.5,32.5-35.5,,,cotton,100% cotton,regular,white,32,\nEveryday Pocket Tee,everyday-pocket-tee,T-shirt,XL,41.5-44.5,35.5-38.5,,,cotton,100% cotton,regular,white,32,\nOxford Button-Up Shirt,oxford-button-up,Button-up shirt,XS,31.5-33.5,25.5-27.5,,,cotton,100% cotton,regular,light blue,78,\"Washed oxford cloth with a button-down collar.\"\nOxford Button-Up Shirt,oxford-button-up,Button-up shirt,S,33.5-35.5,27.5-29.5,,,cotton,100% cotton,regular,light blue,78,\nOxford Button-Up Shirt,oxford-button-up,Button-up shirt,M,35.5-38,29.5-32,,,cotton,100% cotton,regular,light blue,78,\nOxford Button-Up Shirt,oxford-button-up,Button-up shirt,L,38-41,32-35,,,cotton,100% cotton,regular,light blue,78,\nOxford Button-Up Shirt,oxford-button-up,Button-up shirt,XL,41-44,35-38,,,cotton,100% cotton,regular,light blue,78,\nMerino Crew Sweater,merino-crew-sweater,Sweater,XS,31-33,25-27,,,knit,100% merino wool,regular,cream,94,\"Fine-gauge merino with ribbed cuffs and hem.\"\nMerino Crew Sweater,merino-crew-sweater,Sweater,S,33-35,27-29,,,knit,100% merino wool,regular,cream,94,\nMerino Crew Sweater,merino-crew-sweater,Sweater,M,35-38,29-32,,,knit,100% merino wool,regular,cream,94,\nMerino Crew Sweater,merino-crew-sweater,Sweater,L,38-41,32-35,,,knit,100% merino wool,regular,cream,94,\nMerino Crew Sweater,merino-crew-sweater,Sweater,XL,41-44,35-38,,,knit,100% merino wool,regular,cream,94,\nChambray Shirt Dress,chambray-shirt-dress,Shirt dress,XS,31-32.5,24-25.5,34-35.5,,cotton,100% cotton,regular,navy,118,\"Button-front chambray with a tie belt. Falls to the knee.\"\nChambray Shirt Dress,chambray-shirt-dress,Shirt dress,S,32.5-34.5,25.5-27.5,35.5-37.5,,cotton,100% cotton,regular,navy,118,\nChambray Shirt Dress,chambray-shirt-dress,Shirt dress,M,34.5-36.5,27.5-29.5,37.5-39.5,,cotton,100% cotton,regular,navy,118,\nChambray Shirt Dress,chambray-shirt-dress,Shirt dress,L,36.5-38.5,29.5-31.5,39.5-41.5,,cotton,100% cotton,regular,navy,118,\nChambray Shirt Dress,chambray-shirt-dress,Shirt dress,XL,38.5-40.5,31.5-33.5,41.5-43.5,,cotton,100% cotton,regular,navy,118,\nChino Short,chino-short,Chino shorts,28,,27.5-28.5,35-37,,cotton,97% cotton 3% elastane,regular,khaki,58,\"A 7-inch chino short in stretch twill.\"\nChino Short,chino-short,Chino shorts,30,,29.5-30.5,37-39,,cotton,97% cotton 3% elastane,regular,khaki,58,\nChino Short,chino-short,Chino shorts,32,,31.5-32.5,39-41,,cotton,97% cotton 3% elastane,regular,khaki,58,\nChino Short,chino-short,Chino shorts,34,,33.5-34.5,41-43,,cotton,97% cotton 3% elastane,regular,khaki,58,\nChino Short,chino-short,Chino shorts,36,,35.5-36.5,43-45,,cotton,97% cotton 3% elastane,regular,khaki,58,\n",
+    clean: "Product,Handle,Category,Size,Chest (in),Waist (in),Hips (in),Inseam (in),Material,Content,Fit,Color,Price,Description,Rise (in),Sleeve (in),Body length (in)\nSlim Taper Jean,slim-taper-jean,Jeans,26,,25.5-26.5,34-35.5,30,denim,98% cotton 2% elastane,slim,indigo,98,\"Slim through the hip and thigh, tapered to the ankle. Stretch denim.\",9.5,,\nSlim Taper Jean,slim-taper-jean,Jeans,28,,27.5-28.5,35.5-37.5,30,denim,98% cotton 2% elastane,slim,indigo,98,,9.75,,\nSlim Taper Jean,slim-taper-jean,Jeans,30,,29.5-30.5,37.5-39.5,31,denim,98% cotton 2% elastane,slim,indigo,98,,10,,\nSlim Taper Jean,slim-taper-jean,Jeans,32,,31.5-32.5,39.5-41.5,31,denim,98% cotton 2% elastane,slim,indigo,98,,10.25,,\nSlim Taper Jean,slim-taper-jean,Jeans,34,,33.5-34.5,41.5-43.5,32,denim,98% cotton 2% elastane,slim,indigo,98,,10.5,,\nSlim Taper Jean,slim-taper-jean,Jeans,36,,35.5-36.5,43.5-45.5,32,denim,98% cotton 2% elastane,slim,indigo,98,,10.75,,\nRelaxed Carpenter Jean,relaxed-carpenter-jean,Jeans,26,,25-27,35-37,30,denim,100% cotton,relaxed,light blue,108,\"Roomy through the seat and leg, with a hammer loop. Rigid cotton denim.\",,,\nRelaxed Carpenter Jean,relaxed-carpenter-jean,Jeans,28,,27-29,37-39,30,denim,100% cotton,relaxed,light blue,108,,,,\nRelaxed Carpenter Jean,relaxed-carpenter-jean,Jeans,30,,29-31,39-41,31,denim,100% cotton,relaxed,light blue,108,,,,\nRelaxed Carpenter Jean,relaxed-carpenter-jean,Jeans,32,,31-33,41-43,31,denim,100% cotton,relaxed,light blue,108,,,,\nRelaxed Carpenter Jean,relaxed-carpenter-jean,Jeans,34,,33-35,43-45,32,denim,100% cotton,relaxed,light blue,108,,,,\nRelaxed Carpenter Jean,relaxed-carpenter-jean,Jeans,36,,35-37,45-47,32,denim,100% cotton,relaxed,light blue,108,,,,\nClassic Denim Jacket,classic-denim-jacket,Denim jacket,XS,32-34,26-28,,,denim,100% cotton,regular,denim,138,\"The trucker jacket: chest pockets, button front, sits at the hip.\",,,\nClassic Denim Jacket,classic-denim-jacket,Denim jacket,S,34-36,28-30,,,denim,100% cotton,regular,denim,138,,,,\nClassic Denim Jacket,classic-denim-jacket,Denim jacket,M,36-39,30-33,,,denim,100% cotton,regular,denim,138,,,,\nClassic Denim Jacket,classic-denim-jacket,Denim jacket,L,39-42,33-36,,,denim,100% cotton,regular,denim,138,,,,\nClassic Denim Jacket,classic-denim-jacket,Denim jacket,XL,42-45,36-39,,,denim,100% cotton,regular,denim,138,,,,\nEveryday Pocket Tee,everyday-pocket-tee,T-shirt,XS,31-33,25-27,,,cotton,100% cotton,regular,white,32,\"Midweight jersey with a chest pocket.\",,8,27\nEveryday Pocket Tee,everyday-pocket-tee,T-shirt,S,33-35.5,27-29.5,,,cotton,100% cotton,regular,white,32,,,8.25,28\nEveryday Pocket Tee,everyday-pocket-tee,T-shirt,M,35.5-38.5,29.5-32.5,,,cotton,100% cotton,regular,white,32,,,8.5,29\nEveryday Pocket Tee,everyday-pocket-tee,T-shirt,L,38.5-41.5,32.5-35.5,,,cotton,100% cotton,regular,white,32,,,8.75,30\nEveryday Pocket Tee,everyday-pocket-tee,T-shirt,XL,41.5-44.5,35.5-38.5,,,cotton,100% cotton,regular,white,32,,,9,31\nOxford Button-Up Shirt,oxford-button-up,Button-up shirt,XS,31.5-33.5,25.5-27.5,,,cotton,100% cotton,regular,light blue,78,\"Washed oxford cloth with a button-down collar.\",,,\nOxford Button-Up Shirt,oxford-button-up,Button-up shirt,S,33.5-35.5,27.5-29.5,,,cotton,100% cotton,regular,light blue,78,,,,\nOxford Button-Up Shirt,oxford-button-up,Button-up shirt,M,35.5-38,29.5-32,,,cotton,100% cotton,regular,light blue,78,,,,\nOxford Button-Up Shirt,oxford-button-up,Button-up shirt,L,38-41,32-35,,,cotton,100% cotton,regular,light blue,78,,,,\nOxford Button-Up Shirt,oxford-button-up,Button-up shirt,XL,41-44,35-38,,,cotton,100% cotton,regular,light blue,78,,,,\nMerino Crew Sweater,merino-crew-sweater,Sweater,XS,31-33,25-27,,,knit,100% merino wool,regular,cream,94,\"Fine-gauge merino with ribbed cuffs and hem.\",,24,25.5\nMerino Crew Sweater,merino-crew-sweater,Sweater,S,33-35,27-29,,,knit,100% merino wool,regular,cream,94,,,24.5,26.5\nMerino Crew Sweater,merino-crew-sweater,Sweater,M,35-38,29-32,,,knit,100% merino wool,regular,cream,94,,,25,27.5\nMerino Crew Sweater,merino-crew-sweater,Sweater,L,38-41,32-35,,,knit,100% merino wool,regular,cream,94,,,25.5,28.5\nMerino Crew Sweater,merino-crew-sweater,Sweater,XL,41-44,35-38,,,knit,100% merino wool,regular,cream,94,,,26,29.5\nChambray Shirt Dress,chambray-shirt-dress,Shirt dress,XS,31-32.5,24-25.5,34-35.5,,cotton,100% cotton,regular,navy,118,\"Button-front chambray with a tie belt. Falls to the knee.\",,,\nChambray Shirt Dress,chambray-shirt-dress,Shirt dress,S,32.5-34.5,25.5-27.5,35.5-37.5,,cotton,100% cotton,regular,navy,118,,,,\nChambray Shirt Dress,chambray-shirt-dress,Shirt dress,M,34.5-36.5,27.5-29.5,37.5-39.5,,cotton,100% cotton,regular,navy,118,,,,\nChambray Shirt Dress,chambray-shirt-dress,Shirt dress,L,36.5-38.5,29.5-31.5,39.5-41.5,,cotton,100% cotton,regular,navy,118,,,,\nChambray Shirt Dress,chambray-shirt-dress,Shirt dress,XL,38.5-40.5,31.5-33.5,41.5-43.5,,cotton,100% cotton,regular,navy,118,,,,\nChino Short,chino-short,Chino shorts,28,,27.5-28.5,35-37,,cotton,97% cotton 3% elastane,regular,khaki,58,\"A 7-inch chino short in stretch twill.\",,,\nChino Short,chino-short,Chino shorts,30,,29.5-30.5,37-39,,cotton,97% cotton 3% elastane,regular,khaki,58,,,,\nChino Short,chino-short,Chino shorts,32,,31.5-32.5,39-41,,cotton,97% cotton 3% elastane,regular,khaki,58,,,,\nChino Short,chino-short,Chino shorts,34,,33.5-34.5,41-43,,cotton,97% cotton 3% elastane,regular,khaki,58,,,,\nChino Short,chino-short,Chino shorts,36,,35.5-36.5,43-45,,cotton,97% cotton 3% elastane,regular,khaki,58,,,,\n",
     messy: "# Northline Denim factory sheet. Body measurements in cm. The Camp Shirt was measured FLAT across the garment (see the Measured column), so Vybe doubles it and takes off the fit ease.\nProduct name,Type,Size,Bust,Waist,Hips (cm),Inside leg,Fabric,Composition,Fit type,Colour,Price,Measured\nWide Leg Trouser,Pants,26,,68-72,92-96,80,wool,\"70% wool, 30% polyester\",relaxed,charcoal,$118.00,body\nWide Leg Trouser,Pants,28,,72/76,96 – 100,80,wool,\"70% wool, 30% polyester\",relaxed,charcoal,$118.00,body\nWide Leg Trouser,Pants,30,,76-80,100 – 104,81,wool,\"70% wool, 30% polyester\",relaxed,charcoal,$118.00,body\nWide Leg Trouser,Pants,32,,80 – 84,104/108,81,wool,\"70% wool, 30% polyester\",relaxed,charcoal,$118.00,body\nWide Leg Trouser,Pants,34,,84/88,108 to 112,82,wool,\"70% wool, 30% polyester\",relaxed,charcoal,$118.00,body\nWide Leg Trouser,Pants,36,,9O-92,112 to 116,82,wool,\"70% wool, 30% polyester\",relaxed,charcoal,$118.00,body\nRibbed Knit Polo,polo shirt,XS,80 to 84,64—68,,,knit,\"95% cotton, 5% elastane\",slim,olive,$64.00,body\nRibbed Knit Polo,polo shirt,S,84 to 90,68—74,,,knit,\"95% cotton, 5% elastane\",slim,olive,$64.00,body\nRibbed Knit Polo,polo shirt,M,90 to 96,74—80,,,knit,\"95% cotton, 5% elastane\",slim,olive,$64.00,body\nRibbed Knit Polo,polo shirt,L,96 to 102,80—86,,,knit,\"95% cotton, 5% elastane\",slim,olive,$64.00,body\nRibbed Knit Polo,polo shirt,XL,102 to 108,86—92,,,knit,\"95% cotton, 5% elastane\",slim,olive,$64.00,body\nWaxed Field Coat,Coat,S,92,,,,cotton,100% waxed cotton,regular,khaki,$210.00,body\nWaxed Field Coat,Coat,M,98,,,,cotton,100% waxed cotton,regular,khaki,$210.00,body\nWaxed Field Coat,Coat,L,104,,,,cotton,100% waxed cotton,regular,khaki,$210.00,body\nWaxed Field Coat,Coat,XL,110,,,,cotton,100% waxed cotton,regular,khaki,$210.00,body\nLinen Camp Shirt,shirt,S,48-51,,,,linen,100% linen,regular,cream,$72.00,flat (garment)\nLinen Camp Shirt,shirt,M,51-54,,,,linen,100% linen,regular,cream,$72.00,flat (garment)\nLinen Camp Shirt,shirt,L,54-57,,,,linen,100% linen,regular,cream,$72.00,flat (garment)\nLinen Camp Shirt,shirt,XL,57-60,,,,linen,100% linen,regular,cream,$72.00,flat (garment)\n",
   };
   /*@@SAMPLES_END@@*/
