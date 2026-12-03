@@ -39,6 +39,7 @@
 .adm-side-h { margin: 16px 10px 4px; font-size: 12px; font-weight: 650; color: var(--adm-muted); }
 .adm-app { display: flex; align-items: center; gap: 9px; min-height: 30px; padding: 4px 10px; font-weight: 650; }
 .adm-sub button { padding-left: 36px; }
+.adm-more { display: none; }
 .adm button:focus-visible, .adm-search:focus-within { outline: 2px solid #1F6FEB; outline-offset: 1px; }
 
 /* main */
@@ -117,20 +118,22 @@
 .adm-steps b { font-weight: 650; }
 .adm-card > p.adm-muted { margin: 0; font-size: 12px; }
 
-/* catalog import Products card, restyled as an admin card */
-.adm .vy-cat { --vy-radius: 12px; border: 0; box-shadow: var(--adm-card-shadow); padding: 16px; gap: 10px; color: var(--adm-ink); }
-.adm .vy-cat .h2 { font: 650 14px/1.3 Inter, system-ui, sans-serif; letter-spacing: -.01em; color: #1A1A1A; margin: 0; }
-.adm .vy-cat .vy-muted.small { font-size: 12px; color: var(--adm-muted); }
-.adm .vy-cat .vy-pill { min-height: 22px; padding: 0 8px; border-radius: 8px; font: 550 12px Inter, system-ui, sans-serif; background: #E3E3E3; color: #303030; }
-.adm .vy-cat .vy-btn { min-height: 32px; border-radius: 8px; font: 600 13px Inter, system-ui, sans-serif; box-shadow: var(--adm-card-shadow); border: 0; }
-.adm .vy-cat .vy-btn.primary { background: #303030; color: #FFF; box-shadow: inset 0 -1px 0 #000; }
-.adm .vy-cat .vy-btn.block { width: auto; align-self: flex-start; padding: 0 14px; }
-.adm .vy-cat .vy-cat-two { display: flex; gap: 8px; flex-wrap: wrap; }
-.adm .vy-cat .vy-cat-two .vy-btn { font-size: 13px; padding: 0 12px; }
-.adm .vy-cat .vy-cat-empty { border-radius: 8px; border-color: #D4D4D4; }
-.adm .vy-cat .vy-cat-list, .adm .vy-cat .vy-cat-list li { border-color: var(--adm-line); }
-.adm .vy-cat .vy-cat-remove { min-height: 28px; }
-.adm .vy-cat .vy-btn:focus-visible { outline: 2px solid #1F6FEB; }
+/* catalog import Products card, restyled as an admin card (scoped: store screens keep their own look) */
+#dashBody .adm .vy-cat { --vy-radius: 12px; border: 0; border-radius: 12px; box-shadow: var(--adm-card-shadow); padding: 16px; gap: 10px; color: var(--adm-ink); background: #FFFFFF; }
+#dashBody .adm .vy-cat .h2 { font: 650 14px/1.3 Inter, system-ui, sans-serif; letter-spacing: -.01em; text-transform: none; color: #1A1A1A; margin: 0; }
+#dashBody .adm .vy-cat .vy-muted.small { font-size: 12px; color: var(--adm-muted); }
+#dashBody .adm .vy-cat .vy-pill { min-height: 22px; padding: 0 8px; border-radius: 8px; font: 550 12px Inter, system-ui, sans-serif; letter-spacing: 0; text-transform: none; background: #E3E3E3; color: #303030; }
+#dashBody .adm .vy-cat .vy-btn { min-height: 32px; border-radius: 8px; border: 0; box-shadow: var(--adm-card-shadow); background: #FFFFFF; color: #303030;
+  font: 600 13px/1.2 Inter, system-ui, sans-serif; letter-spacing: 0; text-transform: none; padding: 0 12px; }
+#dashBody .adm .vy-cat .vy-btn:hover { background: #FAFAFA; }
+#dashBody .adm .vy-cat .vy-btn.primary { background: #303030; color: #FFFFFF; box-shadow: inset 0 -1px 0 #000; }
+#dashBody .adm .vy-cat .vy-btn.primary:hover { background: #1A1A1A; }
+#dashBody .adm .vy-cat .vy-btn.block { width: auto; align-self: flex-start; padding: 0 14px; }
+#dashBody .adm .vy-cat .vy-cat-two { display: flex; gap: 8px; flex-wrap: wrap; }
+#dashBody .adm .vy-cat .vy-cat-empty { border-radius: 8px; border-color: #D4D4D4; }
+#dashBody .adm .vy-cat .vy-cat-list, #dashBody .adm .vy-cat .vy-cat-list li { border-color: var(--adm-line); }
+#dashBody .adm .vy-cat .vy-cat-remove { min-height: 28px; }
+#dashBody .adm .vy-cat .vy-btn:focus-visible { outline: 2px solid #1F6FEB; outline-offset: 2px; }
 
 /* medium: chart full width, payback below */
 @container adm (max-width: 940px) {
@@ -138,23 +141,20 @@
   .adm-body { grid-template-columns: 190px minmax(0, 1fr); }
   .adm-main { padding: 18px 18px 32px; }
 }
-/* narrow (phone): sidebar becomes a top menu, metrics 2 × 2 */
+/* narrow (phone): the sidebar becomes a top menu with only the Vybe Fit pages plus "More"; metrics 2 x 2 */
 @container adm (max-width: 720px) {
-  .adm-top { gap: 8px; padding: 0 10px; height: 48px; }
-  .adm-store > span:last-child { display: none; }
-  .adm-me { display: none; }
-  .adm-search { max-width: none; height: 32px; }
+  .adm-top { gap: 8px; padding: 0 10px; height: 56px; }
+  .adm-search, .adm-me { display: none; }
+  .adm-store { margin-right: auto; }
   .adm-body { display: flex; flex-direction: column; }
-  .adm-side-in { display: contents; }
-  .adm-side { position: sticky; top: 48px; z-index: 2; display: flex; align-items: center; gap: 4px; padding: 6px 8px; border-right: 0; border-bottom: 1px solid #DDDDDD; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
-  .adm-side::-webkit-scrollbar { display: none; }
-  .adm-nav { flex-direction: row; gap: 2px; flex: 0 0 auto; }
-  .adm-nav:first-child { order: 3; }
-  .adm-nav button { width: auto; min-height: 32px; padding: 4px 10px; }
-  .adm-nav .adm-ic { display: none; }
-  .adm-sub button { padding-left: 10px; }
-  .adm-side-h { display: none; }
-  .adm-app { flex: 0 0 auto; padding: 4px 6px 4px 2px; border-right: 1px solid #D0D0D0; margin-right: 2px; }
+  .adm-side { position: sticky; top: 56px; z-index: 2; padding: 4px 6px; border-right: 0; border-bottom: 1px solid #DDDDDD; }
+  .adm-side-in { display: flex; align-items: center; }
+  .adm-nav-store, .adm-side-h, .adm-app { display: none; }
+  .adm-sub { flex: 1 1 auto; flex-direction: row; flex-wrap: wrap; gap: 2px; }
+  .adm-sub li { flex: 1 1 auto; }
+  .adm-sub button { width: 100%; justify-content: center; padding: 4px 6px; white-space: nowrap; }
+  .adm-more { display: block; }
+  .adm-more button { color: var(--adm-muted) !important; }
   .adm-main { padding: 14px 12px 28px; gap: 12px; }
   .adm-title h1 { font-size: 18px; }
   .adm-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -165,4 +165,13 @@
   .adm-c-where { display: none; }
   .adm-where-m { display: block; }
   .adm-table th, .adm-table td { padding-inline: 6px; }
+}
+
+/* touch screens (below 900px): 44px targets, and room for the floating Demo button at the bottom right */
+@media (max-width: 899px) {
+  .adm { padding-bottom: 72px; }
+  .adm-back, .adm-nav button, .adm-chip, .adm-search, #dashBody .adm .vy-cat .vy-btn, #dashBody .adm .vy-cat .vy-cat-remove { min-height: 44px; }
+  .adm-search { height: 44px; }
+  .adm-top { height: 60px; }
+  .adm-side { top: 60px; }
 }

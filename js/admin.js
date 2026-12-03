@@ -77,8 +77,8 @@
   function chartSVG(s, d, o) {
     o = o || {};
     const w = Math.max(280, Math.round(o.w || 640)), h = Math.round(o.h || (w < 420 ? 220 : 260));
-    const narrow = w < 420;
-    const L = narrow ? 46 : 56, R = narrow ? 10 : 16, T = 14, B = 28;
+    const narrow = w < 420; // phone: wide right margin keeps the plot clear of the floating Demo button
+    const L = narrow ? 46 : 56, R = narrow ? 52 : 16, T = 14, B = 28;
     const plan = d.planPerMonth;
     const top = Math.max(plan, ...s.map((x) => x.saved), 1);
     const step = niceStep(top);
@@ -97,7 +97,7 @@
     const py = r1(Y(plan));
     const before = o.compare
       ? `<line x1="${L}" x2="${w - R}" y1="${r1(Y(0)) - 1}" y2="${r1(Y(0)) - 1}" stroke="#8A8A8A" stroke-width="2" stroke-dasharray="2 3"/>` +
-        `<text x="${L + 6}" y="${r1(Y(0)) - 7}" class="adm-ax">Before Vybe: $0</text>`
+        `<text x="${r1((L + w - R) / 2)}" y="${r1(Y(0)) - 7}" text-anchor="middle" class="adm-ax">Before Vybe: $0</text>`
       : "";
     const dots = s.map((x, i) => `<circle cx="${r1(X(i))}" cy="${r1(Y(x.saved))}" r="3" fill="#FFFFFF" stroke="${LINE}" stroke-width="2"/>`).join("");
     const first = s[0], last = s[s.length - 1];
@@ -109,7 +109,7 @@
       g + xl +
       `<path d="${area}" fill="${LINE}" fill-opacity="0.08" stroke="none"/>` +
       `<line x1="${L}" x2="${w - R}" y1="${py}" y2="${py}" stroke="#6D6D6D" stroke-width="1.5" stroke-dasharray="6 5"/>` +
-      `<text x="${w - R}" y="${r1(py - 6)}" text-anchor="end" class="adm-ax adm-ax-plan">Plan ${fmtUSD(plan)}/mo</text>` +
+      `<text x="${L + 6}" y="${r1(py - 6)}" class="adm-ax adm-ax-plan">Plan ${fmtUSD(plan)}/mo</text>` +
       before +
       `<polyline points="${pts.join(" ")}" fill="none" stroke="${LINE}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>` +
       dots + `</svg>`;
@@ -175,10 +175,10 @@
   <div class="adm-body">
     <nav class="adm-side" aria-label="Store admin">
       <div class="adm-side-in">
-      <ul class="adm-nav">${NAV.map(([k, l]) => `<li><button type="button" data-action="adm-nav" data-k="${k}">${icon(k)}<span>${l}</span></button></li>`).join("")}</ul>
+      <ul class="adm-nav adm-nav-store">${NAV.map(([k, l]) => `<li><button type="button" data-action="adm-nav" data-k="${k}">${icon(k)}<span>${l}</span></button></li>`).join("")}</ul>
       <p class="adm-side-h">Apps</p>
       <div class="adm-app">${icon("apps")}<span>Vybe Fit</span></div>
-      <ul class="adm-nav adm-sub">${APP_NAV.map(([k, l]) => `<li><button type="button" data-action="adm-nav" data-k="${k}"${k === "earnings" ? ' aria-current="page" class="on"' : ""}><span>${l}</span></button></li>`).join("")}</ul>
+      <ul class="adm-nav adm-sub">${APP_NAV.map(([k, l]) => `<li><button type="button" data-action="adm-nav" data-k="${k}"${k === "earnings" ? ' aria-current="page" class="on"' : ""}><span>${l}</span></button></li>`).join("")}<li class="adm-more"><button type="button" data-action="adm-nav" data-k="more" aria-label="More admin pages"><span>More</span></button></li></ul>
       </div>
     </nav>
     <div class="adm-main">
