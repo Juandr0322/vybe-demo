@@ -597,6 +597,13 @@ function printTexture(it){
       if (skin) skin.dispose();
       if (c === 'top' && it.sub !== 'dress') info.top = { it, inf: KNIT.includes(it.sub) ? 0.02 : 0.014, y0: KNIT.includes(it.sub) ? 0.825 : it.sub === 'shirt' ? 0.83 : 0.845 };
       if (c === 'bottom') info.bottom = { it };
+      if (c === 'shoes' && it.sub === 'boots') {
+        // The classic builder puts each boot's top ring at x = 0 (between the feet), where it pokes out under a
+        // trouser hem. Move each ring onto its own boot shaft (left first, like the classic loop).
+        const rings = moved.filter((m) => m.geometry && m.geometry.type === 'TorusGeometry' && Math.abs(m.position.x) < 1e-9);
+        rings.forEach((m, k) => { m.position.x = (k ? 1 : -1) * (E.B.hx + 0.01); m.scale.set(1, 1, 1); });
+        info.boots = { top: 0.157, r: 0.064 }; // shaft + ring, group units
+      }
       // Tuck the top into physics trousers/skirts: clip it at the waistband (world space).
       if (c === 'top' && (tgt.kind === 'pants' || tgt.kind === 'skirt')) {
         const plane = new T.Plane(new T.Vector3(0, 1, 0), -((waistY || WAIST_Y.pants) - 0.004) * E.B.s);
@@ -1244,8 +1251,10 @@ function printTexture(it){
         const legBody = (y) => (y >= Ky ? thighR : Math.max(0.05, Math.sqrt(Math.max(0, thighR * thighR - (Ky - y) * (Ky - y)))));
         const Gk = thighR + thick + dT;
         const hemTarget = spec.legEnd === 'cuff' ? 0.05 + thick + 0.004 : spec.legEnd === 'short' ? Gk + 0.004 : Math.max(0.05 + thick + dH + 0.008, Gk * 0.84);
+        // A boot shaft must stay inside the trouser: never narrower than the boot (plus cloth and a little air) below its top.
+        const bootR = comp.boots && spec.legEnd !== 'short' ? comp.boots.r + thick + 0.012 : 0;
         const nominal = (y) => {
-          const mn = legBody(y) + thick;
+          const mn = Math.max(legBody(y) + thick, y < (comp.boots ? comp.boots.top + 0.01 : 0) ? bootR : 0);
           if (y >= Ky || spec.legEnd === 'short') {
             if (spec.legEnd === 'short') { const t = clamp((j.H.y - y) / (j.H.y - hemY), 0, 1); return Math.max(mn + dT, lerp(Gk, hemTarget, t)); }
             return mn + dT;
@@ -1269,7 +1278,9 @@ function printTexture(it){
           const cx = lerp(bx, sd * cIn, w), cz = bz;
           const ex = lerp(1, (Math.abs(bx) + g0 - cIn) / g0, w);
           return { y, cx, cz, bx, bz, ex, ez: ezAt(y), minR: legBody(y) + thick, bodyR: legBody(y), thick, r: nominal(y), region: y >= Ky ? 'thigh' : 'lower',
-            status: y >= Ky ? upperSt : lowerSt, strain: st.st, ringY: st.ry, stack: stackW(y) };
+            status: y >= Ky ? upperSt : lowerSt, strain: st.st, ringY: st.ry, stack: stackW(y),
+            // no fold ripple at a straight hem: the edge is a clean, turned-up circle (no frayed look)
+            foldK: spec.legEnd === 'straight' ? smooth((y - hemY - 0.015) / 0.03) : 1 };
         });
         // whiskers: faded streaks on the front of the upper thigh, rising toward the crotch (denim only)
         const whisk = denim && spec.legEnd === 'straight' ? (row, th) => {
@@ -1301,7 +1312,12 @@ function printTexture(it){
           ribbedTube(v3(cx, hemY + 0.045, cz), v3(cx, hemY, cz), hemTarget + 0.001, 24, 0.0012, clothCol(lowerSt, 0.95));
         } else if (spec.legEnd === 'straight') {
           // double-stitched hem and the inseam topstitch
-          for (const dy of [0.01, 0.016]) stitch(Array.from({ length: 20 }, (_, i) => lp((i / 20) * Math.PI * 2, hemY + dy, 0.0009)), true);
+          // turned-up hem edge: gives the cloth thickness and hides the inside of the leg
+          const h0 = rowAt(rows, hemY), band = uvScale(new T.TorusGeometry(h0.r + 0.0004, 0.0026, 6, Q === 'low' ? 28 : 48), 2 * Math.PI * h0.r * cm, 2 * Math.PI * 0.0026 * cm);
+          band.rotateX(Math.PI / 2); band.scale(h0.ex || 1, 1, h0.ez || 1); band.translate(h0.cx, hemY + 0.0018, h0.cz);
+          put('cloth', band, clothCol(lowerSt, 0.9));
+          // denim: gold double-stitched hem; other cloth has a blind hem (no visible thread lines at the edge)
+          if (denim) for (const dy of [0.01, 0.016]) stitch(Array.from({ length: 20 }, (_, i) => lp((i / 20) * Math.PI * 2, hemY + dy, 0.0009)), true);
           for (const off of [0, 0.05]) stitch(heights(hemY + 0.02, 0.76, 0.04).map((y) => lp(-sd * (Math.PI / 2 + off), y, 0.0009)), false);
         }
       }

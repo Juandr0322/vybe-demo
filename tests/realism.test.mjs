@@ -192,3 +192,21 @@ test('engine failure falls back to the classic avatar and stays there', () => {
   S.Vybe.avatar.sync(mkCtx(V, jean, '30'));
   assert.equal(S.Vybe.avatar.stats.path, 'legacy', 'stays classic for the session');
 });
+
+test('boots stay inside a long trouser hem: no boot ring between the feet, hem wider than the shaft', () => {
+  const S = sandbox(false);
+  const V = { T, root: new T.Group(), key: '' };
+  const jean = P('nd-jean');
+  const ctx = mkCtx(V, jean, '34');
+  ctx.outfit = { ...ctx.outfit, shoes: 's3' }; // black Chelsea boots
+  assert.equal(getItem('s3').sub, 'boots');
+  S.Vybe.avatar.sync(ctx);
+  assert.ok(V._vy.comp.boots, 'boots detected');
+  V._vy.compG.traverse((m) => {
+    if (!m.isMesh) return;
+    const p = m.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.12 && p.getY(i) < 0.17) assert.ok(Math.abs(p.getX(i)) > 0.03, `shoe geometry between the feet at x=${p.getX(i)}`);
+  });
+  const info = V._vy.garmentG.userData.vy;
+  for (const sf of info.surfaces.filter((x) => x.kind === 'leg')) for (const row of sf.rows) if (row.y < 0.165) assert.ok(row.r >= 0.064 + info.thick, `hem r ${row.r} at y ${row.y}`);
+});
