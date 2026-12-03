@@ -350,6 +350,7 @@ body.no-3d .stage .msg.fallback{display:grid}
 .db-foot{text-align:center;padding-inline:8px}
 </style>
 <link rel="stylesheet" href="css/engine.css">
+<link rel="stylesheet" href="css/admin.css">
 
 <div class="shell">
   <aside class="rail" aria-label="Presenter panel">
@@ -453,6 +454,7 @@ body.no-3d .stage .msg.fallback{display:grid}
 <script src="js/avatar.js"></script>
 <script src="js/body-estimate.js"></script>
 <script src="js/catalog-import.js"></script>
+<script src="js/admin.js"></script>
 <script src="js/scene.js"></script>
 <script>
 (function(){
@@ -1545,7 +1547,7 @@ function avatarCtx(o){
     skin:state.skin,hair:state.hair||null,brandSize:state.brandSize,reduceMotion,fitMap:!!state.fitMap,
     fit:p?{product:p,size:sel,rows:fitRows(p,state.profile,sel)}:null};
 }
-const ENGINE_API={get state(){return state},set state(v){state=v},A,STORE,getProduct,getItem,fitProduct,recommendSize,fitRows,fitStatus,
+const ENGINE_API={get state(){return state},set state(v){state=v},get DASH(){return DASH},dashMath,dashUSD,dashN,A,STORE,getProduct,getItem,fitProduct,recommendSize,fitRows,fitStatus,
   EASE_IN,MEAS,TEST_SHOPPER,NL,V,TEX,CATS,esc,us,len,heightStr,toast,openSheet,closeSheet,refreshSheet,goStep,queue3D,reduceMotion,
   renderAll:()=>renderAll(),renderFit:()=>renderFit(),renderStore:()=>renderStore(),renderDash:()=>renderDash()};
 if(window.Vybe&&Vybe.boot)try{
@@ -1555,6 +1557,7 @@ if(window.Vybe&&Vybe.boot)try{
   stChart=Vybe.wrap.stChart(stChart);
   renderOnboard=Vybe.wrap.renderOnboard(renderOnboard);
   activeStageId=Vybe.wrap.activeStageId(activeStageId);
+  renderDash=Vybe.wrap.renderDash(renderDash);
   renderAll=Vybe.wrap.renderAll(renderAll);
 }catch(e){console.error('[vybe] engine bridge',e)}
 /*@@ENGINE_BRIDGE_END@@*/

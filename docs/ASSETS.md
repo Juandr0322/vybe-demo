@@ -20,3 +20,4 @@
 
 ## Fonts (vendor/fonts/)
 - Archivo, Instrument Sans, JetBrains Mono: latin subset woff2 files from Google Fonts, served locally (no runtime request). License: SIL Open Font License 1.1 (license texts in `vendor/fonts/OFL-*.txt`). OFL allowed by the project owner on 2026-12-03 in addition to MIT/Apache-2.0/CC0/public domain.
+- Inter (latin subset, vendor/fonts/Inter-400-700.woff2): SIL OFL 1.1, license in vendor/fonts/OFL-inter.txt. Used on the brand admin page.

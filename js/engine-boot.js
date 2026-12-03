@@ -75,7 +75,7 @@
   // Hook wrappers. Modules set Vybe.wrapImpl[name] = orig => replacement.
   const W = (Vy.wrapImpl = Vy.wrapImpl || {});
   Vy.wrap = {};
-  ['fitOutfit', 'fitRowHTML', 'stChart', 'renderOnboard', 'activeStageId'].forEach((n) => {
+  ['fitOutfit', 'fitRowHTML', 'stChart', 'renderOnboard', 'activeStageId', 'renderDash'].forEach((n) => {
     Vy.wrap[n] = (orig) => (W[n] ? W[n](orig) : orig);
   });
   // renderAll always runs the onRender hooks afterwards (DOM injection, persistence).
