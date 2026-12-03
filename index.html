@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F2F3F5">
+<link rel="icon" href="data:,">
 </head>
 <body>
 <title>Vybe Prototype</title>
@@ -232,6 +233,7 @@ body.no-3d .stage .msg.fallback{display:grid}
 @media (max-width:899px){.device .onboard{padding-top:0}}
 .ob-top{display:flex;justify-content:space-between;align-items:center;padding-block:10px 4px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
 .ob-pad{display:flex;flex-direction:column;gap:14px;padding-block:6px 24px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+.onboard.ob-result .stage{height:min(30vh,260px);min-height:180px}
 .ob-stage{margin-inline:max(18px,env(safe-area-inset-left,0px)) max(18px,env(safe-area-inset-right,0px))}
 .bigval{font-family:var(--font-display);font-stretch:125%;font-weight:700;font-size:52px;letter-spacing:-.03em;line-height:1}
 .bigval span{display:block;font:500 14px var(--font-mono);color:var(--muted);letter-spacing:0;margin-top:8px}
@@ -289,17 +291,79 @@ body.no-3d .stage .msg.fallback{display:grid}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   .scanline{top:50%}
 }
+/* demo store */
+.st-top{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.st-badge{text-transform:uppercase;letter-spacing:.06em;background:color-mix(in srgb,var(--warn) 12%,var(--surface))}
+.st-list{display:flex;flex-direction:column;gap:14px}
+.st-card{gap:10px}
+.st-ph{aspect-ratio:4/3;border-radius:12px;background:var(--surface-2);display:grid;place-items:center;overflow:hidden}
+.st-ph svg{width:62%;height:82%;display:block}
+.st-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.st-head .h2{min-width:0}
+.st-price{font-weight:600;font-size:15px;white-space:nowrap}
+.st-chart{border-top:1px solid var(--line);padding-top:10px}
+.st-chart summary{cursor:pointer;font-weight:650;font-size:14px}
+.st-chart[open] summary{margin-bottom:10px}
+.st-chart .small{margin-top:8px}
+.st-tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.st-table{width:100%;border-collapse:collapse;font-size:12px;line-height:1.2;white-space:nowrap}
+.st-table th,.st-table td{padding:7px 8px;text-align:left}
+.st-table thead th{background:var(--surface-2);color:var(--muted);font-weight:600;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase}
+.st-table tbody tr+tr th,.st-table tbody tr+tr td{border-top:1px solid var(--line)}
+.st-table tbody th{font-weight:700;color:var(--ink)}
+.st-foot{display:flex;flex-direction:column;gap:10px;align-items:stretch;text-align:center;padding-top:4px}
+/* find my size */
+.ft-head{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0}
+.ft-head .h1 b{color:var(--accent);font-weight:800}
+.ft-back{border:0;background:none;padding:4px 0;font-weight:650;font-size:14px;color:var(--muted)}
+.ft-back:hover{color:var(--ink)}
+.ft-note{display:flex;min-width:0}
+.ft-note .pill{font-size:12.5px;padding:7px 12px;max-width:100%;white-space:normal}
+.ft-why{font-size:16px;font-weight:600;line-height:1.35}
+.ft-sizes{grid-template-columns:repeat(auto-fit,minmax(40px,1fr));gap:6px;padding-top:8px}
+.ft-sizes .size{min-width:0}
+.ft-rl{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fitrow .pill{flex:0 0 auto}
+.ft-match{display:flex;flex-direction:column;gap:10px}
+.ft-actions{display:flex;flex-direction:column;gap:8px}
+.ft-switch{display:flex;flex-direction:column;gap:8px}
+/* brand dashboard */
+.db-head{display:flex;flex-direction:column;gap:10px}
+.db-head .row{align-items:flex-end;flex-wrap:wrap}
+.db-back{align-self:flex-start;border:0;background:transparent;padding:4px 0;font:600 13px var(--font-mono);color:var(--accent)}
+.db-sample{flex:0 0 auto;color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,var(--line))}
+.db-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.db-tile{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 12px;display:flex;flex-direction:column;gap:4px}
+.db-tile.hi{border-color:color-mix(in srgb,var(--good) 35%,var(--line))}
+.db-val{font-family:var(--font-display);font-weight:760;font-size:34px;line-height:1;letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
+.db-tile.hi .db-val{color:var(--good)}
+.db-k{font-weight:650;font-size:13.5px;line-height:1.25;margin-top:6px}
+.db-s{font:500 11.5px/1.3 var(--font-mono);color:var(--muted)}
+.db-pays{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.db-pays-t{font-family:var(--font-display);font-weight:740;font-size:20px;line-height:1.15;letter-spacing:-.02em}
+.db-pays-s{font-size:12px}
+.db-steps{display:flex;flex-direction:column;gap:8px;counter-reset:db}
+.db-steps li{line-height:1.4;padding-left:22px;position:relative;overflow-wrap:anywhere}
+.db-steps li::before{counter-increment:db;content:counter(db);position:absolute;left:0;top:0;color:var(--accent);font-weight:700}
+.db-runs{display:flex;flex-direction:column;gap:14px}
+.db-run-top{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:6px}
+.db-run-top>div{min-width:0;display:flex;flex-direction:column}
+.db-run-top b{font-weight:650}
+.db-run-pct{flex:0 0 auto;font-size:12px;font-weight:600}
+.db-bar{height:10px;border-radius:999px;background:var(--surface-2);overflow:hidden;border:1px solid var(--line)}
+.db-bar i{display:block;height:100%;border-radius:inherit;background:var(--accent)}
+.db-foot{text-align:center;padding-inline:8px}
 </style>
 
 <div class="shell">
   <aside class="rail" aria-label="Presenter panel">
     <div class="wordmark">vybe<i>.</i></div>
-    <p class="rail-lede">Your closet, on you. A 3D model of you from two photos, dressed in the clothes you already own, styled by AI that learns your taste.</p>
-    <div class="eyebrow">Demo path · about 5 minutes</div>
+    <p class="rail-lede">Your exact size at any online store, plus outfits from clothes you already own. Shoppers buy the right size. Brands get fewer returns.</p>
+    <div class="eyebrow">Demo path · about 3 minutes</div>
     <ol class="steps" id="railSteps"></ol>
     <div><button class="btn sm" data-action="reset">Reset demo</button></div>
     <div class="rail-qr"><img alt="QR code for juandr0322.github.io/vybe-demo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKUAAAClAQAAAAAVUAB3AAAFg0lEQVR42t2XwYscxxnFf1XTVreIUPfm4F0IuCuDIScjQcCYxKzbinB090kYIuGTfEvAhzUM3pJWmAmB4FsugcU3/wk6LKZmkQ7+GyyaYpODffG2bbDauF1fDlU907taH3JM+jDMfjNTVe/73nv1VgnPPz9oLnr+16qIA3LpgF1mAlD3/80KGXoOL8ASXn1bU1jY/tl1lYiwqsVzXFpykQE0xbjDnAZM2q0HKiC0yhV4oEln6LQB/kgPgBtPFjwsH02wrTrqXLqZiHT7kjsWda/JGPcg7WDRDIBfVzvAkgHL7Xuw3Bww9mHPAnuAAkLLBMUHRjVy36xR6DnVune+WEYUoaUjjNv1eyOKBoDC6nlaXAM3HEDT29CCygFNpj7DHPPwEygPfDXrIwoBj4I5FHRDxAYFIJo/QZ/Qa2DHAlfnNh7i3YhCeUvGn1sFYLIPgYz+qrDzOzh8T1T1zy9/Lz/9a5wFaNvHjk1mwQZcZEl6CrbY2lTTLHpOOeXqOIsflVL++JuhyQ+6BV8pldkJ+9ymT1NOGnT8CDIub8GLAJ4ALxt4h4xnp/B9prD3MuDpU/jiNiIiIoF9D8ziX1MFVKjzCsjgusnPY7uCWqmXvjtX7RARP5twclHnIkOWu9LWspKD6W4Dhb1Ab6a31XNVcxe+XfchUzQVcGK1CY4sjnzVgazEHoorB/JQDlN123PqHj+ZniFTV+cRTm+5ZVN1kK4lY2gAHn2MoQFxpQi75YGXYPZ9Lt3USyoSNZmqJdJG4uaa3q5312DgI9BgobcGDW+R+ag8OS7F97v8wkM5MHYy0a4/51wGsCNroiAyiruAnTs95xVejr/S9BYNLaFtHU/TICWU4nPHogYW5KG0G2w3oVjGdlbrLqoj2Nn7mL8mkYBBGwE8f+FZlRDjCT7TNNwQTIcJTXIuCbWtRWSoz86tu9iV4xtr1uxbbkMT22G/TBN60lFLKJd3JutGr0bJgIRyqCFh03OmMmiil1xqN+bZdMppiyZ7jZO5gZsATpUE0Ayu+rD9NxyBgVkXOSmdrfs3xNY95YDZLZMCHoBNnLR+7VEBLNqiwFp8IopJDvMH+OUDqCCD4A/jZI+u8XWRun7M/puXpXqf3PmHd8Q1P5nUKpkYiovrJnY2XI5vM9AgqC3A8YwZBoYGTQZyGu8RM+ChciCBRXpZiUgezCJ2MrLIJjIlFJe4EqvDWo8aejqYU6WuZ7FqaKDl28SA15OXzHwuIpI/6RY1SkZO6tFNRjwa1NSRDSiHBjGTu/DkJrN4WM9dgKpQNOGIISngpKccyAP7XsI4t7NOP1FAhFSsr4kkloa53egzA0PGUUmb8+tRqlHOuXTU264cQJ11ZdtdpACLYjSW9Y3z0T8Q2LkXZytP5G+yLR319uNr47rpDnBQ5ysZallNnUubZmKWY/XSiZuMNO2mdzymiK1fbo/V4Ct8ArxX307ZKGCRUNo7uZt6ib6fOFkk9gGwKybmgZ4rzTpzueIEmIGic2SEFnKKHQ9moJKxkyK5yIH0u1S1PC6Hw36TudJwUlIYMxfPIU4Nn9+wURp64qS2/Qxmk8zlyqHud1mAEnt4NnPNN1yfZK6WJn5BA0sbFW7h8U1PFvu7VxM8DbZiOHqBwYJ83hFdTFZijay6qu7HzJWeu2v2hZZuTJcPJixpPsXTACFQ8PBXZOvMlS7SnkV9G3nyDfVvHPteXDlUPdGVY+ZKzbq+6VnBOjgeszWm1x2L7oGsIXAtJqZCeUtQaAY3Bpw4t+1gZl4ci1u92iSFDh9XeKSKc7mEwYH0Z3LJbzVk6LG/cRbXXUBf4e/46MoOyF0U9oCITDipLrxxJGqXM5lL32IAz60YIzTPTk9PfUip/BHQW9T/8X9U/wGfgI8jja3zFwAAAABJRU5ErkJggg=="><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><span style="font-weight:650">Try it on your phone</span><span class="mono small muted" style="overflow-wrap:anywhere">juandr0322.github.io/vybe-demo</span></div></div>
-    <p class="rail-note">Clickable prototype. Everything runs in the browser: body measuring, background removal, tagging and styling are simplified stand-ins for the full build (MediaPipe on the phone, Claude for tagging and styling). Nothing you add leaves this page.</p>
+    <p class="rail-note">Sample demo. Northline Denim is a made-up store and every number here is a sample. Nothing you add leaves this page.</p>
   </aside>
 
   <div class="device" id="device">
@@ -349,16 +413,29 @@ body.no-3d .stage .msg.fallback{display:grid}
             <div id="meBody" style="display:flex;flex-direction:column;gap:14px"></div>
           </div>
         </section>
+        <section class="screen" id="screen-store" aria-label="Store" hidden><div class="pad" id="storeBody"></div></section>
+        <section class="screen" id="screen-fit" aria-label="Your size" hidden>
+          <div class="pad">
+            <div id="fitHead"></div>
+            <div class="stage short" id="stageFit">
+              <div class="msg loading">Loading your model…</div>
+              <div class="msg fallback">The preview can't load here. Your size is below.</div>
+              <span class="hint">Drag to turn</span>
+            </div>
+            <div id="fitBody" style="display:flex;flex-direction:column;gap:14px"></div>
+          </div>
+        </section>
+        <section class="screen" id="screen-dash" aria-label="Brand dashboard" hidden><div class="pad" id="dashBody"></div></section>
       </main>
-      <nav class="tabbar" role="tablist" aria-label="Sections" id="tabbar"></nav>
+      <nav class="tabbar" role="tablist" aria-label="Sections" id="tabbar" hidden></nav>
     </div>
 
     <div class="onboard" id="onboard">
-      <div class="ob-top"><div class="wordmark">vybe<i>.</i></div><span class="eyebrow" id="obProgress"></span></div>
+      <div class="ob-top"><div class="wordmark">vybe<i>.</i></div><div style="display:flex;gap:10px;align-items:center"><span class="eyebrow" id="obProgress"></span><button class="demo-btn" data-action="open-demo">Demo</button></div></div>
       <div class="ob-stage">
         <div class="stage" id="stageOnboard">
-          <div class="msg loading">Loading 3D…</div>
-          <div class="msg fallback">3D preview isn't available in this browser.</div>
+          <div class="msg loading">Loading your model…</div>
+          <div class="msg fallback">The preview can't load here. Your measurements still work.</div>
         </div>
       </div>
       <div class="ob-pad" id="obBody"></div>
@@ -457,6 +534,30 @@ const SEED=[
 ];
 const NL={id:'nl1',name:'Northline Field Jacket',cat:'outerwear',sub:'jacket',color:'#55603F',colorName:'olive',material:'cotton',pattern:'solid',warmth:3,formality:3,waterproof:true,brand:'Northline',price:148,
   sizes:{S:{chest:104,length:70,sleeve:62},M:{chest:112,length:72,sleeve:64},L:{chest:120,length:74,sleeve:66},XL:{chest:128,length:76,sleeve:68}}};
+/* ---------- B2B fit demo: shared data. Northline Denim is a made-up demo brand. ---------- */
+/*@@FIT_DATA_BEGIN@@*/
+// Test shopper, stored in cm like every profile. In inches: chest 36.2, waist 30.3, hips 39.4, inseam 30.7.
+const TEST_SHOPPER={height:170,chest:92,waist:77,hip:100,shoulder:42,inseam:78,source:'Test shopper'};
+const EASE_IN=0.5; // a measurement still fits a size if it is at most 0.5 in over that size's top number
+// Size charts are BODY measurements in inches: [min,max]. inseam on jeans is the garment's inside leg in inches.
+// sizes = display order (small to large). sizeDims = the measurements that pick the size.
+const STORE={brand:'Northline Denim',badge:'Demo store · made-up brand',products:[
+  {id:'nd-jean',name:'Straight Leg Jean',cat:'bottom',sub:'jeans',color:'#2B3A5C',colorName:'denim',material:'denim',pattern:'solid',warmth:2,formality:2,waterproof:false,brand:'Northline Denim',price:98,
+   blurb:'Mid-rise, straight through the leg. Firm denim with a little stretch.',
+   sizes:['26','28','30','32','34','36'],sizeDims:['waist','hip'],
+   chart:{'26':{waist:[25.5,26.5],hip:[33.5,35],inseam:30},'28':{waist:[27.5,28.5],hip:[35,37],inseam:30},'30':{waist:[29.5,30.5],hip:[37,38.5],inseam:31},
+          '32':{waist:[31.5,32.5],hip:[38.5,40.5],inseam:31},'34':{waist:[33.5,34.5],hip:[40.5,42.5],inseam:32},'36':{waist:[35.5,36.5],hip:[42.5,44.5],inseam:32}}},
+  {id:'nd-dress',name:'Wrap Midi Dress',cat:'top',sub:'dress',color:'#26314F',colorName:'navy',material:'cotton',pattern:'solid',warmth:2,formality:3,waterproof:false,brand:'Northline Denim',price:128,
+   blurb:'Soft cotton twill, ties at the waist, falls below the knee.',
+   sizes:['XS','S','M','L','XL'],sizeDims:['chest','waist'],
+   chart:{XS:{chest:[31,32.5],waist:[24,25.5]},S:{chest:[32.5,34.5],waist:[25.5,27.5]},M:{chest:[34.5,36.5],waist:[27.5,29.5]},L:{chest:[36.5,38.5],waist:[29.5,31.5]},XL:{chest:[38.5,40.5],waist:[31.5,33.5]}}},
+  {id:'nd-hoodie',name:'Heavyweight Hoodie',cat:'top',sub:'hoodie',color:'#8E929A',colorName:'gray',material:'fleece',pattern:'solid',warmth:3,formality:2,waterproof:false,brand:'Northline Denim',price:88,
+   blurb:'Thick brushed fleece, relaxed through the body.',
+   sizes:['XS','S','M','L','XL'],sizeDims:['chest','waist'],
+   chart:{XS:{chest:[31,33],waist:[25,27]},S:{chest:[33,35],waist:[27,29]},M:{chest:[35,38],waist:[29,32]},L:{chest:[38,41],waist:[32,35]},XL:{chest:[41,44],waist:[35,38]}}},
+]};
+const getProduct=id=>STORE.products.find(p=>p.id===id)||null;
+/*@@FIT_DATA_END@@*/
 const SCEN={
   mild:{label:'Mild',minC:13,maxC:18,precip:10,peak:null,windK:14,cond:'Partly cloudy'},
   rain:{label:'Cold + rain',minC:4,maxC:8,precip:80,peak:15,windK:24,cond:'Rain likely after 3 pm'},
@@ -465,7 +566,7 @@ const SCEN={
 };
 const EVENTS={none:null,interview:{label:'Interview',time:'2:00 pm',tag:'formal'},dinner:{label:'Dinner date',time:'7:30 pm',tag:'smart'},gym:{label:'Gym',time:'6:00 pm',tag:'workout'}};
 const SKINS=['#D6CFC7','#F1D3BC','#E0B494','#C18E6A','#8D5C3E','#5A3825'];
-const STEPS=[
+const OLD_STEPS=[
   {t:'Scan your body',d:'Height plus two photos make a 3D you',time:'45 s'},
   {t:'Add to the closet',d:'Snap an item; it is cut out and tagged',time:'60 s'},
   {t:'Dress the avatar',d:'Tap clothes in the Locker, turn 360°',time:'45 s'},
@@ -473,24 +574,32 @@ const STEPS=[
   {t:'Ask the stylist',d:'"Dinner date, smart casual", then thumbs down',time:'60 s'},
   {t:'Brand fit',d:'Northline jacket, sized to this body',time:'30 s'},
 ];
+const STEPS=[
+  {t:'Scan',d:'Height and two photos give your exact measurements',time:'40 s'},
+  {t:'Store',d:'A sample online store with three items',time:'20 s'},
+  {t:'Find my size',d:'One tap shows your size, and why',time:'45 s'},
+  {t:'Closet match',d:'Goes with 3 things you already own',time:'30 s'},
+  {t:'Brand dashboard',d:'What the store saves in a year',time:'40 s'},
+];
 
 function seedCloset(){return SEED.map(([id,name,cat,sub,color,colorName,material,pattern,warmth,formality,wp])=>({id,name,cat,sub,color,colorName,material,pattern,warmth,formality,waterproof:!!wp}))}
 function initialState(){return{
   tab:'today',closet:seedCloset(),closetFilter:'all',
   outfit:{top:'t2',outerwear:'o2',bottom:'b1',shoes:'s1',accessory:null},
   slot:'top',saved:[{name:'Rainy commute',outfit:{top:'t3',outerwear:'o1',bottom:'b1',shoes:'s3',accessory:null}},{name:'Friday dinner',outfit:{top:'t5',outerwear:null,bottom:'b4',shoes:'s4',accessory:null}}],
-  profile:{height:178,chest:98,waist:84,hip:97,shoulder:46,source:'Demo profile'},
+  profile:{...TEST_SHOPPER},
   units:'us',skin:SKINS[0],scen:'mild',event:'none',
   stylistOn:true,occText:'',suggestion:null,history:[],fbOpen:false,
   style:{summary:'Clean basics, dark denim and mostly neutral colors.',likes:['Navy and gray','White sneakers','Dark denim'],dislikes:['Loud patterns'],
     rules:[{id:'r0',text:'No navy with black',locked:true,key:'navyblack'}],offsets:{},warmth:0,clash:false,disliked:[],ratings:14,newRule:null},
   brandTried:false,brandSize:'M',
-  obOpen:true,ob:{step:'welcome',height:178,photo:null,demo:false,scanning:false},
-  activeStep:0,
+  obOpen:true,ob:{step:'welcome',height:TEST_SHOPPER.height,photo:null,demo:false,scanning:false},
+  fitItem:'nd-jean',fitSize:null,
+  activeStep:1,
 }}
 let state=initialState();
 const allItems=()=>state.brandTried?state.closet.concat([NL]):state.closet;
-const getItem=id=>id==null?null:(id===NL.id?NL:state.closet.find(i=>i.id===id)||null);
+const getItem=id=>id==null?null:(id===NL.id?NL:(getProduct(id)||state.closet.find(i=>i.id===id)||null));
 
 /* ---------- garment icons ---------- */
 function garmentSVG(it){
@@ -517,6 +626,7 @@ function garmentSVG(it){
     case 'sweatshirt': body=LONG; extra=`<path d="M33 84 H67" ${ln}/><path d="M13 74 L23 76 M77 76 L87 74" ${ln}/>`; break;
     case 'sweater': body=LONG; extra=`<path d="M33 81 H67 M33 84.5 H67" ${ln}/><path d="M13 74 L23 76 M77 76 L87 74" ${ln}/>`; break;
     case 'shirt': body=LONG; extra=`<path d="M44 12 L50 22 L56 12" ${ln}/><path d="M50 22 V88" ${ln}/><circle cx="53" cy="34" r="1.2" fill="rgba(0,0,0,.4)"/><circle cx="53" cy="48" r="1.2" fill="rgba(0,0,0,.4)"/><circle cx="53" cy="62" r="1.2" fill="rgba(0,0,0,.4)"/>`; break;
+        case 'dress': body='M36 14 L44 11 C46 16 54 16 56 11 L64 14 L80 26 L73 37 L66 33 L64 44 L80 94 L20 94 L36 44 L34 33 L27 37 L20 26 Z'; extra=`<path d="M44 11 L58 44 M56 11 L50 24" ${ln}/><path d="M36 44 H64" ${ln}/><path d="M58 44 L62 57 M58 44 L66 54" ${ln}/><path d="M58 44 L67 94" ${ln}/>`; break;
     case 'hoodie': pre=hood; body=LONG; extra=`<path d="M37 62 H63 L66 76 H34 Z" ${sh}/><path d="M46 20 V31 M54 20 V31" ${ln}/>`; break;
     case 'jacket': body=JACKET; extra=zip+`<path d="M44 11 L50 20 L56 11" ${ln}/><rect x="35" y="56" width="9" height="10" rx="1.5" ${sh}/><rect x="56" y="56" width="9" height="10" rx="1.5" ${sh}/>`; break;
     case 'rain_jacket': pre=hood; body=JACKET; extra=zip+`<path d="M35 60 L44 60 M56 60 L65 60" ${ln}/>`; break;
@@ -660,14 +770,147 @@ function brandFit(size){
 function bestSize(){let b='M',bs=-1,bd=1e9;Object.keys(NL.sizes).forEach(s=>{const f=brandFit(s);const d=Math.abs(f.ease-12);if(f.score>bs||(f.score===bs&&d<bd)){b=s;bs=f.score;bd=d}});return b}
 const fitClass=v=>v==='good'?'good':(v==='snug'||v==='short')?'warn':'bad';
 
+/*@@FIT_CORE_BEGIN@@*/
+/* ---------- B2B fit: size match + closet match (pure functions, no DOM, no state) ---------- */
+const FIT_EPS=1e-9;
+const toIn=cm=>Math.round(cm/2.54*10)/10;
+const FIT_LABEL={chest:'Chest',waist:'Waist',hip:'Hips',inseam:'Inseam'};
+const fitLabel=d=>FIT_LABEL[d]||(d.charAt(0).toUpperCase()+d.slice(1));
+const fitPlural=d=>d==='hip';
+// Body measurements in inches, rounded once, so what is shown is what was compared.
+function fitBodyIn(product,profileCm){
+  const out={};
+  product.sizeDims.forEach(d=>{out[d]=profileCm&&profileCm[d]!=null?toIn(profileCm[d]):null});
+  out.inseam=profileCm&&profileCm.inseam!=null&&profileCm.inseam>0?toIn(profileCm.inseam):null;
+  return out;
+}
+function fitStatus(body,min,max){
+  if(body<min-FIT_EPS) return 'roomy';
+  if(body<=max+FIT_EPS) return 'good';
+  if(body<=max+EASE_IN+FIT_EPS) return 'snug';
+  return 'tight';
+}
+// Rows for ANY size, so the UI can show rows for a size the shopper picks.
+function fitRows(product,profileCm,size){
+  const c=product.chart[size];if(!c)return [];
+  const b=fitBodyIn(product,profileCm);
+  const rows=product.sizeDims.map(d=>{const [min,max]=c[d];const body=b[d];
+    return {dim:d,label:fitLabel(d),body,min,max,status:body==null?'info':fitStatus(body,min,max)}});
+  if(typeof c.inseam==='number'){
+    const body=b.inseam;let status='info';
+    if(body!=null){const diff=c.inseam-body;status=diff<-1-FIT_EPS?'short':diff>1+FIT_EPS?'long':'good'}
+    rows.push({dim:'inseam',label:'Inseam',body,min:c.inseam,max:c.inseam,status});
+  }
+  return rows;
+}
+// One fit note, from the numbers only.
+function fitNote(product,bodyIn,size,outDim){
+  if(outDim) return `${fitLabel(outDim)} ${fitPlural(outDim)?'are':'is'} above our largest size.`;
+  const i=product.sizes.indexOf(size);
+  if(i>0){
+    const lower=product.sizes[i-1],c=product.chart[lower];
+    let best=null,bv=-Infinity;
+    product.sizeDims.forEach(d=>{if(bodyIn[d]==null)return;const v=bodyIn[d]-(c[d][1]+EASE_IN);if(v>bv+FIT_EPS){bv=v;best=d}});
+    if(best) return `${fitLabel(best)} ${fitPlural(best)?'run':'runs'} tight in ${lower}`;
+  }
+  const lo=product.sizeDims.find(d=>bodyIn[d]!=null&&bodyIn[d]<product.chart[size][d][0]-FIT_EPS);
+  return lo?`${size} is our smallest size`:`True to size in ${size}`;
+}
+function recommendSize(product,profileCm){
+  const sizes=product.sizes,dims=product.sizeDims,bodyIn=fitBodyIn(product,profileCm);
+  const perDim={};let idx=0,outOfRange=false,outDim=null,outOver=-Infinity;
+  dims.forEach(d=>{
+    const body=bodyIn[d];
+    if(body==null){perDim[d]=null;return}
+    const k=sizes.findIndex(s=>body<=product.chart[s][d][1]+EASE_IN+FIT_EPS);
+    if(k<0){perDim[d]=null;outOfRange=true;const over=body-(product.chart[sizes[sizes.length-1]][d][1]+EASE_IN);if(over>outOver){outOver=over;outDim=d}return}
+    perDim[d]=sizes[k];if(k>idx)idx=k;
+  });
+  const size=outOfRange?sizes[sizes.length-1]:sizes[idx];
+  const known=dims.filter(d=>perDim[d]!=null);
+  const between=new Set(known.map(d=>perDim[d])).size>1;
+  const lc=d=>fitLabel(d).toLowerCase();
+  const list=a=>a.length<=1?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+  let why;
+  if(outOfRange){
+    why=`Your ${lc(outDim)} ${fitPlural(outDim)?'are':'is'} above our largest size. ${size} is the closest we have.`;
+  }else if(between){
+    const lo=known.filter(d=>perDim[d]!==size),hi=known.filter(d=>perDim[d]===size);
+    const loTxt=list(lo.map(d=>`${lc(d)} ${fitPlural(d)?'fit':'fits'} ${perDim[d]}`));
+    const hiTxt=`${list(hi.map(lc))} ${hi.length>1||fitPlural(hi[0])?'need':'needs'} ${size}`;
+    why=`Your ${loTxt}, but your ${hiTxt}. Go with ${size}.`;
+  }else if(known.length>1){
+    why=`Your ${list(known.map(lc))} ${known.length===2?'both ':'all '}fit ${size}.`;
+  }else if(known.length===1){
+    why=`Your ${lc(known[0])} ${fitPlural(known[0])?'fit':'fits'} ${size}.`;
+  }else{
+    why=`Add your measurements to see your size.`;
+  }
+  const note=fitNote(product,bodyIn,size,outOfRange?outDim:null);
+  return {size,perDim,between,outOfRange,why,note,rows:fitRows(product,profileCm,size)};
+}
+// Closet match: up to 3 items, taken only from the closet passed in, never reused.
+function fitSlots(product){
+  if(product.sub==='dress') return ['outerwear','shoes','outerwear']; // a jacket, shoes, and a second layer option
+  if(product.cat==='bottom') return ['top','shoes','outerwear'];
+  if(product.cat==='top') return ['bottom','shoes','outerwear'];
+  return ['top','bottom','shoes'];
+}
+function fitScore(product,it,avoidPairs){
+  const a=product.colorName,b=it.colorName;
+  let s=-2*Math.abs((it.formality||0)-(product.formality||0));
+  if(a===b) s-=1;
+  if(!NEUTRAL.has(a)&&!NEUTRAL.has(b)) s-=3;
+  if((avoidPairs||[]).some(([x,y])=>(a===x&&b===y)||(a===y&&b===x))) s-=6;
+  if(it.sub==='shorts') s-=3;
+  if(it.pattern&&it.pattern!=='solid') s-=0.5;
+  return s;
+}
+function matchCloset(product,closet,avoidPairs){
+  const used=new Set([product.id]),out=[];
+  const pick=cats=>{let best=null,bs=-Infinity;
+    (closet||[]).forEach(it=>{if(!it||used.has(it.id)||!cats.includes(it.cat))return;const s=fitScore(product,it,avoidPairs);if(s>bs){bs=s;best=it}});
+    if(best){used.add(best.id);out.push(best)}return best};
+  fitSlots(product).forEach(slot=>{
+    if(pick([slot])) return;
+    if(slot==='accessory') pick(['outerwear','shoes']);
+  });
+  return out.slice(0,3);
+}
+function fitOutfit(product,matches){
+  const o={top:null,outerwear:null,bottom:null,shoes:null,accessory:null};
+  const first=cat=>{const m=(matches||[]).find(i=>i.cat===cat);return m?m.id:null};
+  if(product.cat==='bottom'){o.bottom=product.id;o.top=first('top')}
+  else{o.top=product.id;o.bottom=product.sub==='dress'?null:first('bottom')}
+  o.shoes=first('shoes');
+  return o;
+}
+/*@@FIT_CORE_END@@*/
+/*@@DASH_CORE_BEGIN@@*/
+const DASH={brand:'Northline Denim',salesPerYear:2000000,avgOrder:80,returnRate:0.24,costPerReturn:30,returnCut:0.10,planPerMonth:299,
+  runsSmall:[{name:'Wrap Midi Dress',where:'Waist',pct:41},{name:'Straight Leg Jean',where:'Hips',pct:27},{name:'Heavyweight Hoodie',where:'Waist',pct:18}]};
+function dashMath(d){
+  const orders=Math.round(d.salesPerYear/d.avgOrder);
+  const returns=Math.round(orders*d.returnRate);
+  const avoided=Math.round(returns*d.returnCut);
+  const saved=Math.round(avoided*d.costPerReturn);
+  const salesKept=Math.round(avoided*d.avgOrder);
+  const planPerYear=Math.round(d.planPerMonth*12);
+  const payback=saved/planPerYear; // return savings alone; sales kept is revenue, not profit, so it is not counted here
+  return {orders,returns,avoided,saved,salesKept,planPerYear,payback};
+}
+/*@@DASH_CORE_END@@*/
+
 /* ---------- 3D avatar ---------- */
 const V={ready:false,failed:false,mount:null,key:''};
 const EX=1.15,EZ=0.82;
 const TEX={};
 async function initThree(){
   try{
-    const THREE=await import('three');
-    const {OrbitControls}=await import('three/addons/controls/OrbitControls.js');
+    let THREE,OrbitControls;
+    // Local copy works offline when served over http(s). Browsers block module files on file://, so go straight to the CDN there.
+    if(location.protocol!=='file:'){try{THREE=await import('./vendor/three/three.module.js');({OrbitControls}=await import('./vendor/three/OrbitControls.js'))}catch(e){THREE=null}}
+    if(!THREE){THREE=await import('three');({OrbitControls}=await import('three/addons/controls/OrbitControls.js'))}
     V.T=THREE;
     const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
@@ -709,10 +952,12 @@ function activeStageId(){
   if(state.obOpen) return ['welcome','result'].includes(state.ob.step)?'stageOnboard':null;
   if(state.tab==='locker') return 'stageLocker';
   if(state.tab==='me') return 'stageMe';
+  if(state.tab==='fit') return 'stageFit';
   if(state.tab==='stylist'&&state.suggestion&&state.stylistOn) return 'stageStylist';
   return null;
 }
 function displayedOutfit(){
+  if(!state.obOpen&&state.tab==='fit') return fitDisplayOutfit();
   if(!state.obOpen&&state.tab==='stylist'&&state.suggestion) return state.suggestion.outfit;
   return state.outfit;
 }
@@ -786,9 +1031,10 @@ function buildAvatar(p,o){
     const foot=limb(v3(j.A.x,0.045,-0.035),v3(j.A.x*1.04,0.045,0.12),0.04,skin);foot.scale.set(1,1,0.7);g.add(foot);
   }
   const items={};CATS.forEach(c=>items[c]=getItem(o[c]));
+  const isDress=!!(items.top&&items.top.sub==='dress');
 
   /* bottom */
-  const bt=items.bottom;
+  const bt=isDress?null:items.bottom;
   if(bt){const mat=fab(bt);const inf=0.009;
     g.add(lathe(slice(inf,0.785,1.0),mat));
     g.add(ring(B.rAt(1.0)+inf+0.001,1.0,0.009,std(shade(bt.color,0.8),0.8)));
@@ -801,7 +1047,26 @@ function buildAvatar(p,o){
   }
   /* top */
   const tp=items.top;
-  if(tp){const mat=fab(tp);const knit=['sweater','hoodie','sweatshirt'].includes(tp.sub);
+  if(tp&&isDress){
+  {const mat=fab(tp);const inf=0.014;
+    /* bodice + neck, like the tee */
+    g.add(lathe(slice(inf,0.95,1.448),mat));
+    g.add(ring(0.066+inf*0.6,1.447,0.008,mat));
+    /* short sleeves, like the tee */
+    for(const k of ['l','r']){const j=J[k];
+      g.add(ball(v3(j.S.x*0.95,1.398,0),0.064+inf*0.5,mat));
+      const m=j.S.clone().lerp(j.E,0.42);g.add(tube(j.S,m,0.064,0.068,mat));
+    }
+    /* skirt: flares from the waist to just below the knee, wide enough to clear the legs */
+    const skR=y=>Math.max(B.rAt(Math.max(y,0.79))+0.02,B.hr+0.03+(0.86-y)*0.22);
+    const yTop=0.97,yHem=0.42,n=12,sk=[];
+    for(let i=0;i<=n;i++){const y=yHem+(yTop-yHem)*i/n;sk.push(new T.Vector2(skR(y),y))}
+    g.add(lathe(sk,mat));
+    g.add(ring(skR(yHem),yHem,0.006,mat));
+    /* waist tie */
+    g.add(ring(Math.max(B.rAt(0.98)+inf,skR(0.98))+0.004,0.98,0.008,std(shade(tp.color,0.8),0.8)));
+  }
+  }else if(tp){const mat=fab(tp);const knit=['sweater','hoodie','sweatshirt'].includes(tp.sub);
     const inf=knit?0.02:0.014;const y0=knit?0.825:tp.sub==='shirt'?0.83:0.845;
     g.add(lathe(slice(inf,y0,1.448),mat));
     g.add(ring(B.rAt(y0)+inf+0.002,y0+0.004,knit?0.012:0.006,mat));
@@ -898,7 +1163,9 @@ function printTexture(it){
 
 /* ---------- rendering ---------- */
 const TABS=[['today','Today'],['closet','Closet'],['locker','Locker'],['stylist','Stylist'],['me','Me']];
+const SHOW_TABS=false; // demo build: tabs hidden, code kept
 function renderTabbar(){
+  $('#tabbar').hidden=!SHOW_TABS;
   $('#tabbar').innerHTML=TABS.map(([k,l])=>`<button class="tab" role="tab" data-action="tab" data-tab="${k}" aria-selected="${state.tab===k}">${ICON[k]}<span>${l}</span></button>`).join('');
 }
 function renderRail(){
@@ -975,7 +1242,7 @@ function renderStylist(){
     <div class="ctl"><span class="eyebrow">Rules it follows</span><ul class="rules">${S.rules.map(r=>`<li class="rule${S.newRule===r.id?' new':''}"><span>${esc(r.text)}</span>${S.newRule===r.id?'<em class="badge">New</em>':''}<button data-action="rule-lock" data-id="${r.id}" aria-pressed="${r.locked}" aria-label="${r.locked?'Unlock rule':'Lock rule'}">${r.locked?ICON.lock:ICON.unlock}</button><button data-action="rule-del" data-id="${r.id}" aria-label="Delete rule">${ICON.trash}</button></li>`).join('')}</ul></div>
     <p class="muted small">Locked rules are never changed by the stylist. Edit anything here; it's your profile.</p></div>`;
 }
-const MEAS=[['height','Height',150,205],['chest','Chest',76,130],['waist','Waist',60,120],['hip','Hips',80,130],['shoulder','Shoulders',36,54]];
+const MEAS=[['height','Height',150,205],['chest','Chest',76,130],['waist','Waist',60,120],['hip','Hips',80,130],['shoulder','Shoulders',36,54],['inseam','Inseam',66,96]];
 function renderMe(){
   const p=state.profile;
   $('#meHead').innerHTML=`<div><p class="eyebrow">Body profile</p><h1 class="h1">Me</h1></div><div style="display:flex;gap:8px;align-items:center"><button class="how" data-action="how" data-k="me">How</button><div class="seg" role="group" aria-label="Units"><button data-action="units" data-u="us" aria-pressed="${us()}">in</button><button data-action="units" data-u="metric" aria-pressed="${!us()}">cm</button></div></div>`;
@@ -986,10 +1253,129 @@ function renderMe(){
     <div class="card privacy">${ICON.shield}<div><p style="font-weight:650">Your body photos never leave your phone.</p><p class="muted small">They are measured on the device and deleted right after. Only these numbers are saved, and you can change any of them.</p></div></div>
     <div class="two"><button class="btn" data-action="redo-scan">Redo body scan</button><button class="btn danger" data-action="delete-data">Delete my data</button></div>`;
 }
+/* ---------- Demo store (Northline Denim, a made-up brand) ---------- */
+const ST_DIMS=[['chest','Chest'],['waist','Waist'],['hip','Hips'],['inseam','Inseam']];
+function stChart(p){
+  const first=p.chart[p.sizes[0]]||{};
+  const dims=ST_DIMS.filter(([k])=>first[k]!=null);
+  const cell=v=>Array.isArray(v)?`${v[0]}–${v[1]}`:(v==null?'':String(v));
+  return `<details class="st-chart"><summary>Size chart (inches)</summary>
+    <div class="st-tablewrap"><table class="st-table mono"><thead><tr><th scope="col">Size</th>${dims.map(([,l])=>`<th scope="col">${l}</th>`).join('')}</tr></thead>
+    <tbody>${p.sizes.map(s=>`<tr><th scope="row">${esc(s)}</th>${dims.map(([k])=>`<td>${cell((p.chart[s]||{})[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <p class="muted small">Body measurements.${dims.some(([k])=>k==='inseam')?' Inseam is the length of the jean’s inside leg.':''}</p></details>`;
+}
+function stCard(p){
+  return `<article class="card st-card">
+    <div class="st-ph">${garmentSVG(p)}</div>
+    <div class="st-head"><h2 class="h2">${esc(p.name)}</h2><span class="st-price mono">$${p.price}</span></div>
+    <p class="muted small">${esc(p.blurb)}</p>
+    <button class="btn primary block" data-action="find-size" data-id="${esc(p.id)}">Find my size with Vybe</button>
+    ${stChart(p)}
+  </article>`;
+}
+function renderStore(){
+  $('#storeBody').innerHTML=`<header class="st-top">
+      <span class="pill warn st-badge">${esc(STORE.badge)}</span>
+      <h1 class="h1">${esc(STORE.brand)}</h1>
+      <p class="muted">A sample online store. Tap an item to find your size.</p>
+    </header>
+    <div class="st-list">${STORE.products.map(stCard).join('')}</div>
+    <footer class="st-foot">
+      <p class="muted small">${esc(STORE.brand)} is a made-up brand for this demo.</p>
+      <button class="btn ghost block" data-action="open-dash">See the brand's view →</button>
+    </footer>`;
+}
+const A_STORE={'find-size':el=>{state.fitItem=el.dataset.id;state.fitSize=null;state.activeStep=3;setTab('fit')},'open-store':()=>{state.activeStep=2;setTab('store')},'open-dash':()=>{state.activeStep=5;setTab('dash')}};
+/* ---------- Find my size (B2B fit) ---------- */
+const fitProduct=()=>getProduct(state.fitItem)||STORE.products[0];
+const fitAvoid=()=>state.style.rules.some(r=>r.key==='navyblack')?[['navy','black']]:[];
+const fitMatches=p=>matchCloset(p,state.closet,fitAvoid());
+function fitDisplayOutfit(){const p=fitProduct();return fitOutfit(p,fitMatches(p))}
+const FIT_PILL={good:['good','Fits'],snug:['warn','Snug'],roomy:['warn','Roomy'],tight:['bad','Tight'],short:['warn','A bit short'],long:['warn','A bit long'],info:['','Add in Me']};
+function fitRowHTML(r,p){
+  let detail,pill=FIT_PILL[r.status]||FIT_PILL.info;
+  if(r.dim==='inseam'){
+    detail=r.body==null?`${p.sub==='jeans'?'jean':'garment'} ${r.min} in`:`you ${r.body} in · ${p.sub==='jeans'?'jean':'garment'} ${r.min} in`;
+    if(r.status==='good')pill=['good','Good length'];
+  }else detail=r.body==null?`chart ${r.min}–${r.max} in`:`you ${r.body} in · chart ${r.min}–${r.max} in`;
+  return `<div class="fitrow"><div class="ft-rl"><b>${esc(r.label)}</b><span class="mono">${detail}</span></div><span class="pill ${pill[0]}">${pill[1]}</span></div>`;
+}
+function renderFit(){
+  const p=fitProduct(),rec=recommendSize(p,state.profile);
+  const sel=p.sizes.includes(state.fitSize)?state.fitSize:rec.size;
+  const rows=sel===rec.size?rec.rows:fitRows(p,state.profile,sel);
+  const m=fitMatches(p),n=m.length;
+  const noteCls=rec.outOfRange?'bad':rec.note.startsWith('True')?'good':'warn';
+  $('#fitHead').innerHTML=`<div class="ft-head">
+      <button class="ft-back" data-action="fit-back">← Store</button>
+      <p class="eyebrow">${esc(STORE.brand)} · demo store</p>
+      <h1 class="h1 xl">${rec.outOfRange?'Closest size':'Your size'}: <b>${esc(rec.size)}</b></h1>
+      <p class="muted">${esc(p.name)} · $${p.price}</p></div>`;
+  $('#fitBody').innerHTML=`
+    <div class="ft-note"><span class="pill ${noteCls}">${esc(rec.note)}</span></div>
+    <p class="ft-why">${esc(rec.why)}</p>
+    <div class="sizes ft-sizes" role="group" aria-label="Size">${p.sizes.map(s=>`<button class="size" data-action="fit-size" data-size="${esc(s)}" aria-pressed="${s===sel}">${esc(s)}${s===rec.size?'<span class="best">Best fit</span>':''}</button>`).join('')}</div>
+    ${sel!==rec.size?`<p class="muted small">Showing size ${esc(sel)}. Your best fit is ${esc(rec.size)}.</p>`:''}
+    <div class="fitrows">${rows.map(r=>fitRowHTML(r,p)).join('')}</div>
+    <div id="fitMatch" class="ft-match">
+      <h2 class="h2">${n?`Goes with ${n} thing${n===1?'':'s'} you already own`:'Nothing in your closet to pair yet'}</h2>
+      ${n?`<div class="grid">${m.map(it=>tagCard(it,{action:'none'})).join('')}</div><p class="muted small">From your closet. Nothing new to buy.</p>`:''}
+    </div>
+    <div class="ft-actions">
+      <button class="btn primary block" data-action="fit-cart">Add size ${esc(sel)} to cart</button>
+      <button class="btn ghost block" data-action="fit-dash">See the brand's view →</button>
+    </div>
+    <div class="ft-switch"><p class="eyebrow">Try another item</p>
+      <div class="chips">${STORE.products.map(q=>`<button class="chip" data-action="fit-item" data-id="${q.id}" aria-pressed="${q.id===p.id}">${esc(q.name)}</button>`).join('')}</div></div>`;
+}
+const A_FIT={
+  'fit-back':()=>{state.activeStep=2;setTab('store')},
+  'fit-size':a=>{state.fitSize=a.dataset.size;renderFit();queue3D()},
+  'fit-item':a=>{if(!getProduct(a.dataset.id))return;state.fitItem=a.dataset.id;state.fitSize=null;renderFit();queue3D();$('#screen-fit').scrollTop=0},
+  'fit-cart':()=>{const p=fitProduct();const s=p.sizes.includes(state.fitSize)?state.fitSize:recommendSize(p,state.profile).size;toast(`Added size ${s} to cart · demo only`)},
+  'fit-dash':()=>{state.activeStep=5;setTab('dash')},
+};
+const dashN=n=>Math.round(n).toLocaleString('en-US');
+const dashUSD=n=>'$'+dashN(n);
+function renderDash(){
+  const d=DASH,m=dashMath(d);
+  const pct=x=>Math.round(x*100)+'%';
+  const tiles=[
+    [dashN(m.avoided),'Fewer returns a year',pct(d.returnCut)+' fewer size returns',true],
+    [dashUSD(m.saved),'Saved on returns',dashUSD(d.costPerReturn)+' per return',true],
+    [dashUSD(m.salesKept),'Sales kept','Orders that stay sold',true],
+    [dashUSD(m.planPerYear),'Vybe plan, per year',dashUSD(d.planPerMonth)+' a month',false]
+  ];
+  const steps=[
+    `${dashUSD(d.salesPerYear)} online sales ÷ ${dashUSD(d.avgOrder)} average order = ${dashN(m.orders)} orders`,
+    `${pct(d.returnRate)} come back = ${dashN(m.returns)} returns`,
+    `Right size first time: ${pct(d.returnCut)} fewer = ${dashN(m.avoided)} returns`,
+    `${dashN(m.avoided)} × ${dashUSD(d.costPerReturn)} per return = ${dashUSD(m.saved)} saved`,
+    `${dashN(m.avoided)} × ${dashUSD(d.avgOrder)} = ${dashUSD(m.salesKept)} in sales kept`
+  ];
+  const sales=d.salesPerYear>=1e6?'$'+(Math.round(d.salesPerYear/1e5)/10)+'M':dashUSD(d.salesPerYear);
+  $('#dashBody').innerHTML=`
+    <div class="db-head">
+      <button class="db-back" data-action="dash-back">← Store</button>
+      <div class="row"><div><p class="eyebrow">Brand view · ${esc(d.brand)}</p><h1 class="h1">What Vybe saves you</h1></div><span class="pill db-sample">Sample numbers</span></div>
+    </div>
+    <div class="db-grid">${tiles.map(([v,k,s,hi])=>`<div class="db-tile${hi?' hi':''}"><div class="db-val">${v}</div><div class="db-k">${k}</div><div class="db-s">${s}</div></div>`).join('')}</div>
+    <div class="db-pays"><p class="db-pays-t">Return savings alone cover the plan ${Math.floor(m.payback)}× over</p>
+      <p class="mono muted db-pays-s">${dashUSD(m.saved)} saved ÷ ${dashUSD(m.planPerYear)} plan = ${m.payback.toFixed(1)}×</p></div>
+    <div class="card"><h2 class="h2">How we got these numbers</h2>
+      <ol class="db-steps">${steps.map(s=>`<li class="mono small">${s}</li>`).join('')}</ol></div>
+    <div class="card"><h2 class="h2">Runs small this month</h2>
+      <ul class="db-runs">${d.runsSmall.map(r=>`<li>
+        <div class="db-run-top"><div><b>${esc(r.name)}</b><span class="muted small">${esc(r.where)} runs small</span></div><span class="mono db-run-pct">${r.pct}% sized up</span></div>
+        <div class="db-bar" role="img" aria-label="${r.pct}% sized up"><i style="width:${Math.max(0,Math.min(100,r.pct))}%"></i></div></li>`).join('')}</ul></div>
+    <p class="muted small db-foot">Sample numbers for a made-up brand with ${sales} a year in online sales.</p>`;
+}
+const A_DASH={'dash-back':()=>{state.activeStep=2;setTab('store')}};
+const SCREENS=TABS.map(t=>t[0]).concat(['store','fit','dash']);
 function renderScreens(){
-  TABS.forEach(([k])=>{document.getElementById('screen-'+k).hidden=state.tab!==k});
+  SCREENS.forEach(k=>{document.getElementById('screen-'+k).hidden=state.tab!==k});
   renderTabbar();
-  ({today:renderToday,closet:renderCloset,locker:renderLocker,stylist:renderStylist,me:renderMe})[state.tab]();
+  ({today:renderToday,closet:renderCloset,locker:renderLocker,stylist:renderStylist,me:renderMe,store:renderStore,fit:renderFit,dash:renderDash})[state.tab]();
 }
 
 /* ---------- onboarding ---------- */
@@ -1009,13 +1395,14 @@ function renderOnboard(){
   if(!state.obOpen)return;
   const ob=state.ob,body=$('#obBody'),stage=$('#stageOnboard');
   stage.parentElement.hidden=!['welcome','result'].includes(ob.step);
+  el.classList.toggle('ob-result',ob.step==='result');
   const prog={height:'Step 1 of 3',front:'Step 2 of 3',side:'Step 3 of 3',measuring:'Measuring'}[ob.step]||'';
   $('#obProgress').textContent=prog;
   if(ob.step==='welcome'){
     body.innerHTML=`<h1 class="h1 xl">Your closet, on you.</h1>
-      <p class="muted">Two photos and your height make a 3D you. Dress it in clothes you already own, and get outfits that learn your taste.</p>
-      <button class="btn primary block" data-action="ob-start">Create my avatar</button>
-      <button class="btn ghost block" data-action="ob-skip">Explore with a demo profile</button>`;
+      <p class="muted">Two photos and your height give your exact measurements. Then any store can tell you your size.</p>
+      <button class="btn primary block" data-action="ob-start">Start my scan</button>
+      <button class="btn ghost block" data-action="ob-skip">Use the test shopper</button>`;
   }else if(ob.step==='height'){
     body.innerHTML=`<h1 class="h1">How tall are you?</h1><p class="muted">Height sets the scale for every other measurement. It's the only number you type.</p>
       <div class="bigval" id="obHval">${heightStr(ob.height)}<span>${ob.height} cm</span></div>
@@ -1031,15 +1418,14 @@ function renderOnboard(){
       <button class="btn block" data-action="ob-demo-photo">Use a demo photo</button>`}`;
   }else if(ob.step==='measuring'){
     body.innerHTML=`<h1 class="h1">Measuring on your phone</h1><p class="muted">Nothing is uploaded. This takes a moment.</p>
-      <ul class="checks" id="obChecks">${['Scale from your height','Chest, waist and hip widths','Depth from the side photo','Fit your 3D avatar'].map((t,i)=>`<li class="${i===0?'run':'wait'}"><span class="dot"></span>${t}</li>`).join('')}</ul>`;
+      <ul class="checks" id="obChecks">${['Scale from your height','Chest, waist and hips','Legs and inseam','Build your model'].map((t,i)=>`<li class="${i===0?'run':'wait'}"><span class="dot"></span>${t}</li>`).join('')}</ul>`;
   }else if(ob.step==='result'){
     const p=state.profile;
-    body.innerHTML=`<div><p class="eyebrow">Your avatar</p><h1 class="h1">Here's you, to scale.</h1></div>
+    body.innerHTML=`<div><p class="eyebrow">Your measurements</p><h1 class="h1">Here's you, to scale.</h1></div>
       <div class="badge-priv">${ICON.shield}Measured on this phone. Your photos were deleted.</div>
-      <div class="mgrid">${[['Height',heightStr(p.height)],['Chest',len(p.chest)],['Waist',len(p.waist)],['Hips',len(p.hip)],['Shoulders',len(p.shoulder)],['Source','2 photos']].map(([k,v])=>`<div class="mcell"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('')}</div>
-      <p class="muted small">These are estimates. Fine-tune any number in Me.</p>
-      <button class="btn primary block" data-action="ob-done">Looks right</button>
-      <button class="btn block" data-action="ob-adjust">Adjust measurements</button>`;
+      <div class="mgrid">${[['Height',heightStr(p.height)],['Chest',len(p.chest)],['Waist',len(p.waist)],['Hips',len(p.hip)],['Inseam',len(p.inseam)],['Shoulders',len(p.shoulder)]].map(([k,v])=>`<div class="mcell"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('')}</div>
+      <p class="muted small">Saved to your profile. Any store can now show you your size.</p>
+      <button class="btn primary block" data-action="ob-done">Go shopping</button>`;
   }
 }
 function runScan(){
@@ -1060,8 +1446,8 @@ function runMeasuring(){
     const l=lis();if(l[i]){l[i].className='done'}i++;
     if(i<l.length){l[i].className='run';setTimeout(tick,reduceMotion?150:550)}
     else setTimeout(()=>{
-      const h=state.ob.height;
-      state.profile={height:h,chest:Math.round(h*0.55),waist:Math.round(h*0.47),hip:Math.round(h*0.545),shoulder:Math.round(h*0.259),source:'Photo scan · '+new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'})};
+      const h=state.ob.height,k=h/TEST_SHOPPER.height,TS=TEST_SHOPPER;
+      state.profile={height:h,chest:Math.round(TS.chest*k),waist:Math.round(TS.waist*k),hip:Math.round(TS.hip*k),shoulder:Math.round(TS.shoulder*k),inseam:Math.round(TS.inseam*k),source:'Photo scan · '+new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'})};
       state.ob.step='result';renderAll();
     },reduceMotion?150:450);
   };
@@ -1173,10 +1559,10 @@ function brandSheet(){
     <button class="btn primary block" data-action="brand-try">Try size ${size} on my avatar</button>`;
 }
 function demoSheet(){
-  return `<div><p class="eyebrow">Demo path · about 5 minutes</p><h2 class="h2">Jump to a step</h2></div>
+  return `<div><p class="eyebrow">Demo path · about 3 minutes</p><h2 class="h2">Jump to a step</h2></div>
     <ol class="steps">${STEPS.map((s,i)=>`<li><button data-action="step" data-step="${i+1}"><span class="n">0${i+1}</span><span><span class="t">${s.t}</span><span class="d">${esc(s.d)}</span></span><span class="time">${s.time}</span></button></li>`).join('')}</ol>
     <button class="btn block" data-action="reset">Reset demo</button>
-    <p class="rail-note">Clickable prototype. Measuring, background removal, tagging and styling are simplified stand-ins that run in your browser. Nothing you add leaves this page.</p>`;
+    <p class="rail-note">Sample demo. Northline Denim is a made-up store and every number here is a sample. Nothing you add leaves this page.</p>`;
 }
 function fbSheet(){
   return `<div><p class="eyebrow">Not quite</p><h2 class="h2">What should change?</h2></div>
@@ -1232,6 +1618,18 @@ function runStylist(text){
   },reduceMotion?100:900);
 }
 function goStep(n){
+  closeSheet();state.activeStep=n;
+  if(n===1){state.obOpen=true;state.ob={step:'welcome',height:state.profile.height,photo:null,demo:false,scanning:false}}
+  else state.obOpen=false;
+  if(n===2)state.tab='store';
+  if(n===3){state.tab='fit';state.fitItem='nd-jean';state.fitSize=null}
+  if(n===4){state.tab='fit';if(!state.fitItem)state.fitItem='nd-jean'}
+  if(n===5)state.tab='dash';
+  renderAll();
+  document.querySelectorAll('.screen').forEach(s=>s.scrollTop=0);
+  if(n===4){const m=$('#fitMatch');if(m)m.scrollIntoView({behavior:reduceMotion?'auto':'smooth',block:'start'})}
+}
+function goStepOld(n){
   closeSheet();state.activeStep=n;
   if(n===1){state.obOpen=true;state.ob={step:'welcome',height:state.profile.height,photo:null,demo:false,scanning:false}}
   else state.obOpen=false;
@@ -1293,12 +1691,13 @@ const A={
   'delete-data':()=>openSheet(()=>`<h2 class="h2">Delete everything?</h2><p class="muted">This removes your closet, outfits, measurements and style profile from Vybe. It can't be undone.</p><button class="btn danger block" data-action="confirm-delete">Delete my data</button><button class="btn block" data-action="close-sheet">Keep my data</button>`),
   'confirm-delete':()=>{state=initialState();state.closet=[];state.saved=[];state.outfit={top:null,outerwear:null,bottom:null,shoes:null,accessory:null};state.obOpen=true;closeSheet();V.key='';renderAll();toast('Your data was deleted')},
   'ob-start':()=>{state.ob.step='height';renderAll()},
-  'ob-skip':()=>{state.obOpen=false;state.tab='today';renderAll()},
+  'ob-skip':()=>{state.obOpen=false;state.tab='store';state.activeStep=2;renderAll()},
   'ob-next':()=>{state.ob.step='front';renderAll()},
   'ob-demo-photo':()=>{state.ob.demo=true;runScan()},
-  'ob-done':()=>{state.obOpen=false;state.tab='locker';renderAll();toast('Avatar ready. Dress it from your closet.')},
+  'ob-done':()=>{state.obOpen=false;state.tab='store';state.activeStep=2;renderAll();toast('Measurements saved')},
   'ob-adjust':()=>{state.obOpen=false;state.tab='me';renderAll()},
 };
+Object.assign(A,A_STORE,A_FIT,A_DASH);
 document.addEventListener('click',e=>{const a=e.target.closest('[data-action]');if(!a)return;const fn=A[a.dataset.action];if(fn){e.preventDefault();fn(a,e)}});
 document.addEventListener('input',e=>{
   const t=e.target;
