@@ -146,7 +146,7 @@
     clear() { KEYS.forEach((k) => Vy.store.del(k)); },
     restore(st) {
       const p = Vy.store.get('profile', null), u = Vy.store.get('units', null), h = Vy.store.get('hair', null);
-      if (okProfile(p)) { st.profile = Object.assign({}, p); if (st.ob) st.ob.height = st.profile.height; }
+      if (okProfile(p)) { st.profile = Object.assign({}, st.profile, p); if (st.ob) st.ob.height = st.profile.height; }
       if (u === 'us' || u === 'metric') st.units = u;
       if (h && typeof h === 'object') st.hair = h;
     },
@@ -214,19 +214,32 @@
     raf(step);
     return true;
   }
+  // One toolbar right after the Fit stage, so no control covers the avatar. Shared with js/avatar.js (fit map, Look).
+  Vy.fitTools = (doc, stage) => {
+    let bar = doc.getElementById('vyFitTools');
+    if (!bar) {
+      bar = doc.createElement('div');
+      bar.id = 'vyFitTools';
+      bar.className = 'vy-tools';
+      bar.innerHTML = '<div class="vy-tools-row"></div>';
+      stage.insertAdjacentElement('afterend', bar);
+    }
+    return bar;
+  };
   function injectCamera(api) {
     const doc = G.document;
     if (!doc || !api) return;
     const stage = doc.querySelector(Vy.ANCHORS.stageFit || '#stageFit');
     if (!stage) return;
-    let box = stage.querySelector('.vy-cam');
+    const bar = Vy.fitTools(doc, stage);
+    let box = bar.querySelector('.vy-cam');
     if (!box) {
       box = doc.createElement('div');
       box.className = 'vy-cam';
       box.setAttribute('role', 'group');
       box.setAttribute('aria-label', 'Camera view');
       box.innerHTML = VIEWS.map(([k, l]) => '<button type="button" class="vy-cambtn" data-action="vy-cam" data-view="' + k + '" aria-pressed="false" aria-label="' + l + ' view">' + l + '</button>').join('');
-      stage.appendChild(box);
+      bar.querySelector('.vy-tools-row').appendChild(box);
     }
     // Dragging leaves the preset view: clear the pressed state.
     const c = api.V && api.V.controls;

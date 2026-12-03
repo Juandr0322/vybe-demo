@@ -322,6 +322,7 @@
   Vy.wrapImpl.renderOnboard = (orig) => function () {
     if (api && isQ(api.state)) { renderQ(); return; }
     if (api && api.state.ob) delete api.state.ob.q; // leaving the Quick path; a fresh start next time
+    const obb = G.document && G.document.getElementById('obBody'); if (obb) obb.classList.remove('vyq');
     const r = orig.apply(this, arguments);
     if (api) { try { injectQuickButton(); } catch (e) { console.error('[vybe] quick button', e); } }
     return r;
@@ -389,7 +390,7 @@
       'q-next': () => {
         readBasics();
         const Q = q();
-        if (!(Q.heightCm >= 140 && Q.heightCm <= 210)) { a.toast(a.us() ? 'Enter a height between 4′7″ and 6′11″' : 'Enter a height between 140 and 210 cm'); return; }
+        if (!(Q.heightCm >= 140 && Q.heightCm <= 210)) { a.toast(a.us() ? 'Enter a height between 4′8″ and 6′10″' : 'Enter a height between 140 and 210 cm'); return; }
         if (!(Q.weightKg >= 35 && Q.weightKg <= 200)) { a.toast(a.us() ? 'Enter your weight in pounds' : 'Enter your weight in kilograms'); return; }
         if (!Q.sizing) Q.sizing = 'avg';
         Q.est = null;

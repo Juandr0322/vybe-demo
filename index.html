@@ -1546,7 +1546,7 @@ function avatarCtx(o){
 const ENGINE_API={get state(){return state},set state(v){state=v},A,STORE,getProduct,getItem,fitProduct,recommendSize,fitRows,fitStatus,
   EASE_IN,MEAS,TEST_SHOPPER,NL,V,TEX,CATS,esc,us,len,heightStr,toast,openSheet,closeSheet,refreshSheet,goStep,queue3D,reduceMotion,
   renderAll:()=>renderAll(),renderFit:()=>renderFit(),renderStore:()=>renderStore(),renderDash:()=>renderDash()};
-if(window.Vybe&&Vybe.boot){
+if(window.Vybe&&Vybe.boot)try{
   Vybe.boot(ENGINE_API);
   fitOutfit=Vybe.wrap.fitOutfit(fitOutfit);
   fitRowHTML=Vybe.wrap.fitRowHTML(fitRowHTML);
@@ -1554,7 +1554,7 @@ if(window.Vybe&&Vybe.boot){
   renderOnboard=Vybe.wrap.renderOnboard(renderOnboard);
   activeStageId=Vybe.wrap.activeStageId(activeStageId);
   renderAll=Vybe.wrap.renderAll(renderAll);
-}
+}catch(e){console.error('[vybe] engine bridge',e)}
 /*@@ENGINE_BRIDGE_END@@*/
 
 renderAll();

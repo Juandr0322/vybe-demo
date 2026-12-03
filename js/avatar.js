@@ -377,7 +377,12 @@ function printTexture(it){
         vfn(row, th, out);
         const r = Math.max(row.minR, Number.isFinite(out.r) ? out.r : row.minR);
         const k = (i * P + j) * 3;
-        pos[k] = row.cx + r * sn * ex; pos[k + 1] = row.y; pos[k + 2] = row.cz + r * cs * ez;
+        let px = row.cx + r * sn * (row.ex || ex), pz = row.cz + r * cs * (row.ez || ez);
+        if (row.bx != null) { // never inside the body limb (centre bx,bz), even where the surface centre is shifted
+          const dx = px - row.bx, dz = pz - row.bz, d = Math.hypot(dx, dz);
+          if (d < row.minR) { const f = row.minR / (d || 1); px = row.bx + (d ? dx * f : row.minR); pz = row.bz + dz * f; }
+        }
+        pos[k] = px; pos[k + 1] = row.y; pos[k + 2] = pz;
         col[k] = out.c[0]; col[k + 1] = out.c[1]; col[k + 2] = out.c[2];
       }
     }
@@ -420,6 +425,7 @@ function printTexture(it){
     const fitMap = !!ctx.fitMap;
     const base = new T.Color(p.color || '#777777');
     const baseRGB = [base.r, base.g, base.b];
+    const fadeRGB = baseRGB.map((v) => Math.min(1, v * 2.4 + 0.03)); // worn-in fade of the same cloth, not white
     const statusRGB = {};
     Object.keys(F.STATUS_COLOR).forEach((k) => { const c = new T.Color(F.STATUS_COLOR[k]); statusRGB[k] = [c.r, c.g, c.b]; });
     const waistY = WAIST_Y[tgt.kind];
@@ -484,6 +490,11 @@ function printTexture(it){
           const t = clamp((skirtTop - y) / Math.max(0.01, skirtTop - y0), 0, 1);
           r = Math.max(hangR, lerp(hangR, legClear, w)) * (1 + flare * Math.pow(t, 1.3));
         }
+        if (o.cap && y < o.cap.top) {
+          // rounded crotch: the seat closes below the body's crotch point, between the leg tubes
+          const ct = clamp((o.cap.top - y) / (o.cap.top - y0), 0, 1);
+          r = Math.max(r, o.cap.r * Math.sqrt(Math.max(0, 1 - ct * ct)));
+        }
         if (o.rib && y < y0 + 0.028) { const t = 1 - (y - y0) / 0.028; r = lerp(r, Math.max(minAt(y) + 0.002, r - 0.006), smooth(t)); }
         return Math.max(r, minAt(y));
       };
@@ -492,7 +503,7 @@ function printTexture(it){
         const reg = regionAt(y), st = strainAt(y);
         return { y, cx: 0, cz: 0, minR: minAt(y), bodyR: B.rAt(y), thick, r: nominal(y), region: reg.name, status: reg.status, strain: st.st, ringY: st.ry };
       });
-      const vfn = surfaceShader(rows, o.whisker ? null : null);
+      const vfn = surfaceShader(rows, null, !!o.noFolds);
       const m = ringMesh(T, rows, N_TORSO, EX, EZ, mat, vfn);
       m.name = 'vy-torso';
       m.userData.vy = { kind: 'torso', ex: EX, ez: EZ, rows, y0, y1, thick, at: (y) => ({ r: nominal(y), bodyR: B.rAt(y), min: minAt(y), thick }) };
@@ -502,12 +513,12 @@ function printTexture(it){
     }
 
     // Per-vertex radius and colour: folds where cloth stands off, pull lines where it is strained.
-    function surfaceShader(rows, extra) {
+    function surfaceShader(rows, extra, noFolds) {
       return (row, th, out) => {
         let r = row.r;
         const gap = row.r - row.minR;
         let shadeF = 1;
-        if (gap > 0.0015) {
+        if (gap > 0.0015 && !noFolds) {
           const fp = F.foldParams(gap * s * 100 * 2 * Math.PI, fab);
           const amp = Math.min(fp.amp / 100 / s, gap * 0.9, row.r * 0.12);
           const w = Math.sin(fp.count * th + 0.7);
@@ -526,7 +537,7 @@ function printTexture(it){
         out.r = r;
         if (fitMap) out.c = statusRGB[row.status] || statusRGB.info;
         else {
-          if (shadeF > 1) { const t = Math.min(1, shadeF - 1); out.c = [lerp(baseRGB[0], 1, t), lerp(baseRGB[1], 1, t), lerp(baseRGB[2], 1, t)]; }
+          if (shadeF > 1) { const t = Math.min(1, shadeF - 1); out.c = [lerp(baseRGB[0], fadeRGB[0], t), lerp(baseRGB[1], fadeRGB[1], t), lerp(baseRGB[2], fadeRGB[2], t)]; }
           else out.c = [baseRGB[0] * shadeF, baseRGB[1] * shadeF, baseRGB[2] * shadeF];
         }
       };
@@ -556,7 +567,9 @@ function printTexture(it){
         const hipE = rings[1];
         tor = torso(rings.concat([torsoRing('hem', 0.5)]), 0.5, waistY, { under: tuck, skirtTop: 0.97, flare: 0.2 + F.hemFlare(hipE.easeCm, fab) * 2, hangFrom: DIM_Y.hip });
       } else {
-        tor = torso(rings, 0.785, waistY, { under: tuck });
+        const CAP_Y = 0.765, CAP_TOP = 0.83;
+        const capR = B.rAt(CAP_TOP) + tuck(CAP_TOP) + thick + rings[1].d;
+        tor = torso(rings, CAP_Y, waistY, { under: tuck, noFolds: true, cap: { top: CAP_TOP, r: capR } });
         buildLegs(tgt);
       }
       // waistband, sitting over the tucked top's edge
@@ -663,24 +676,32 @@ function printTexture(it){
           return Math.max(mn + dH, lerp(Gk, hemTarget, smooth(t)));
         };
         const ys = heights(hemY, 0.92, 0.01, [0.8, Ky]);
+        // Upper leg deepens front-to-back so it meets the seat with no ledge (the seat is an ellipse, EZ deep).
+        const seatZ = (y) => (B.rAt(Math.max(y, 0.8)) + thick + dT * 0.5) * EZ;
+        const ezAt = (y) => { if (spec.legEnd === 'short' || y < 0.58) return 1; const need = Math.max(1, (seatZ(Math.min(y, 0.83)) * 0.97) / nominal(y)); return lerp(1, need, smooth((y - 0.58) / (0.8 - 0.58))); };
         const strainAt = (y) => {
           const a = te.strain * clamp(1 - Math.abs(y - 0.8) / 0.12, 0, 1);
           return a > 0 ? { st: a, ry: 0.8 } : { st: 0, ry: null };
         };
         const rows = ys.map((y) => {
-          const [cx, cz] = center(y); const st = strainAt(y);
-          return { y, cx, cz, minR: legBody(y) + thick, bodyR: legBody(y), thick, r: nominal(y), region: y >= Ky ? 'thigh' : 'lower',
+          const [bx, bz] = center(y); const st = strainAt(y);
+          // Near the crotch the two legs move in and widen so they meet at the midline (outer edge unchanged).
+          const w = spec.legEnd === 'short' ? 0 : smooth((y - 0.7) / (0.79 - 0.7));
+          const g0 = nominal(y), cIn = (Math.abs(bx) + g0 - 0.004) / 2;
+          const cx = lerp(bx, sd * cIn, w), cz = bz;
+          const ex = lerp(1, (Math.abs(bx) + g0 - cIn) / g0, w);
+          return { y, cx, cz, bx, bz, ex, ez: ezAt(y), minR: legBody(y) + thick, bodyR: legBody(y), thick, r: nominal(y), region: y >= Ky ? 'thigh' : 'lower',
             status: y >= Ky ? upperSt : lowerSt, strain: st.st, ringY: st.ry };
         });
         // whiskers: faded streaks on the front of the upper thigh, rising toward the crotch (denim only)
         const denim = fab.key === 'denim' || fab.key === 'stretch_denim';
         const whisk = denim && spec.legEnd === 'straight' ? (row, th) => {
-          if (row.y < 0.74 || row.y > 0.9 || Math.cos(th) < 0.1) return 1;
+          if (row.y < 0.62 || row.y > 0.765 || Math.cos(th) < 0.1) return 1;
           const inner = -sd * Math.sin(th);
           if (inner < -0.35) return 1;
           let w = 0;
-          for (let q = 0; q < 4; q++) { const ly = 0.775 + 0.022 * q + 0.028 * inner; w += Math.exp(-Math.pow((row.y - ly) / 0.0035, 2)); }
-          return 1 + 0.32 * Math.min(1, w) * Math.cos(th);
+          for (let q = 0; q < 4; q++) { const ly = 0.665 + 0.024 * q + 0.03 * inner; w += Math.exp(-Math.pow((row.y - ly) / 0.0035, 2)); }
+          return 1 + 0.45 * Math.min(1, w) * Math.cos(th) * smooth((0.765 - row.y) / 0.02);
         } : null;
         const m = ringMesh(T, rows, N_LEG, 1, 1, mat, surfaceShader(rows, whisk));
         m.name = 'vy-leg-' + k;
@@ -741,38 +762,49 @@ function printTexture(it){
   }
 
   /* ---------- Fit screen controls: fit map toggle + legend, and the Look sheet (hair) ---------- */
-  const LEGEND = [['good', 'Fits'], ['snug', 'Snug'], ['tight', 'Tight'], ['roomy', 'Roomy']];
+  const LEGEND = [['good', 'Fits'], ['snug', 'Snug / length'], ['tight', 'Tight'], ['roomy', 'Roomy']];
   function injectFitControls(api) {
     const doc = G.document;
     if (!doc || !api) return;
     const stage = doc.querySelector((Vy.ANCHORS && Vy.ANCHORS.stageFit) || '#stageFit');
     if (!stage) return;
-    let box = stage.querySelector('.vy-fitctl');
+    // Controls live in a toolbar below the stage (shared with the camera buttons), never over the avatar.
+    const bar = Vy.fitTools ? Vy.fitTools(doc, stage) : (() => {
+      let t = doc.getElementById('vyFitTools');
+      if (!t) { t = doc.createElement('div'); t.id = 'vyFitTools'; t.className = 'vy-tools'; t.innerHTML = '<div class="vy-tools-row"></div>'; stage.insertAdjacentElement('afterend', t); }
+      return t;
+    })();
+    let box = bar.querySelector('.vy-fitctl');
     if (!box) {
       box = doc.createElement('div');
       box.className = 'vy-fitctl';
-      const C = (Vy.fabric && Vy.fabric.STATUS_COLOR) || {};
       box.innerHTML =
-        '<div class="vy-fitctl-row">' +
         '<button type="button" class="vy-fitbtn" data-action="vy-look" aria-label="Look: change hair style and colour">Look</button>' +
-        '<button type="button" class="vy-fitbtn" data-action="fit-map" aria-pressed="false" aria-label="Fit map: colour the garment by fit">Fit map</button>' +
-        '</div>' +
-        '<div class="vy-legend" hidden role="list" aria-label="Fit map legend">' +
-        LEGEND.map(([k, l]) => '<span class="vy-legend-i" role="listitem"><i style="background:' + (C[k] || '#999') + '"></i>' + l + '</span>').join('') +
-        '</div>';
-      stage.appendChild(box);
+        '<button type="button" class="vy-fitbtn" data-action="fit-map" aria-pressed="false" aria-label="Fit map: colour the garment by fit">Fit map</button>';
+      bar.querySelector('.vy-tools-row').appendChild(box);
+    }
+    let legend = bar.querySelector('.vy-legend');
+    if (!legend) {
+      const C = (Vy.fabric && Vy.fabric.STATUS_COLOR) || {};
+      legend = doc.createElement('div');
+      legend.className = 'vy-legend';
+      legend.hidden = true;
+      legend.setAttribute('role', 'list');
+      legend.setAttribute('aria-label', 'Fit map legend');
+      legend.innerHTML = LEGEND.map(([k, l]) => '<span class="vy-legend-i" role="listitem"><i style="background:' + (C[k] || '#999') + '"></i>' + l + '</span>').join('');
+      bar.appendChild(legend);
     }
     const on = !!(api.state && api.state.fitMap);
     const btn = box.querySelector('[data-action="fit-map"]');
     btn.setAttribute('aria-pressed', String(on));
-    box.querySelector('.vy-legend').hidden = !on;
+    legend.hidden = !on;
   }
   function lookSheet(api) {
     return () => {
       const h = hairOf({ hair: api.state.hair });
       const esc = api.esc || ((x) => String(x));
       return '<div class="vy-look"><h2 class="h2">Look</h2>' +
-        '<p class="eyebrow">Hair</p><div class="chips" role="group" aria-label="Hair style">' +
+        '<p class="eyebrow">Hair</p><div class="chips vy-hairchips" role="group" aria-label="Hair style">' +
         HAIR_STYLES.map((st) => '<button class="chip" data-action="vy-hair" data-style="' + st + '" aria-pressed="' + (h.style === st) + '">' + esc(st.charAt(0).toUpperCase() + st.slice(1)) + '</button>').join('') +
         '</div><p class="eyebrow">Colour</p><div class="vy-swatches" role="group" aria-label="Hair colour">' +
         HAIR_COLORS.map(([c, n]) => '<button class="vy-swatch" data-action="vy-hair-color" data-color="' + c + '" aria-label="' + esc(n) + '" aria-pressed="' + (h.color.toLowerCase() === c.toLowerCase()) + '" style="background:' + c + '"></button>').join('') +
@@ -783,8 +815,8 @@ function printTexture(it){
     Object.assign(api.A, {
       'fit-map': () => { api.state.fitMap = !api.state.fitMap; api.queue3D(); api.renderAll(); },
       'vy-look': () => { if (api.openSheet) api.openSheet(lookSheet(api)); },
-      'vy-hair': (el) => { const h = hairOf({ hair: api.state.hair }); h.style = el.dataset.style; api.state.hair = hairOf({ hair: h }); api.queue3D(); if (api.refreshSheet) api.refreshSheet(); },
-      'vy-hair-color': (el) => { const h = hairOf({ hair: api.state.hair }); h.color = el.dataset.color; api.state.hair = hairOf({ hair: h }); api.queue3D(); if (api.refreshSheet) api.refreshSheet(); },
+      'vy-hair': (el) => { const h = hairOf({ hair: api.state.hair }); h.style = el.dataset.style; api.state.hair = hairOf({ hair: h }); if (G.Vybe.qol) G.Vybe.qol.persist(api.state); api.queue3D(); if (api.refreshSheet) api.refreshSheet(); },
+      'vy-hair-color': (el) => { const h = hairOf({ hair: api.state.hair }); h.color = el.dataset.color; api.state.hair = hairOf({ hair: h }); if (G.Vybe.qol) G.Vybe.qol.persist(api.state); api.queue3D(); if (api.refreshSheet) api.refreshSheet(); },
     });
   });
   if (Vy.onRender) Vy.onRender(injectFitControls);

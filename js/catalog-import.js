@@ -606,7 +606,7 @@
   // Google Sheets: any /spreadsheets/d/<id>/... link -> its CSV download link.
   function sheetsCsvUrl(url) {
     const s = String(url || '').trim();
-    const m = /docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/.exec(s);
+    const m = /^https:\/\/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/.exec(s);
     if (!m) return null;
     if (/\/d\/e\//.test(s)) return /output=csv/.test(s) ? s : s.replace(/\/pub(html)?.*$/, '/pub?output=csv');
     const g = /[#&?]gid=(\d+)/.exec(s);
@@ -628,7 +628,8 @@
 
   function validStored(p) {
     return p && typeof p.id === 'string' && Array.isArray(p.sizes) && p.sizes.length && Array.isArray(p.sizeDims) && p.sizeDims.length &&
-      p.chart && p.sizes.every((s) => p.chart[s] && p.sizeDims.every((d) => Array.isArray(p.chart[s][d]))) && SUB_CAT[p.sub] === p.cat;
+      p.chart && p.sizes.every((s) => p.chart[s] && p.sizeDims.every((d) => Array.isArray(p.chart[s][d]))) && SUB_CAT[p.sub] === p.cat &&
+      typeof p.color === 'string' && /^#[0-9a-f]{6}$/i.test(p.color) && !p.img;
   }
 
   /* ---------- samples (copies of samples/*.csv; fetch of local files fails on file://) ---------- */
@@ -837,7 +838,7 @@
         ui = null;
         api.closeSheet();
         api.renderAll();
-        api.toast(`Imported ${n} product${n === 1 ? '' : 's'} · ${m} skipped`);
+        api.toast(`Imported ${n} product${n === 1 ? '' : 's'}${m ? ` · ${m} row${m === 1 ? '' : 's'} skipped` : ''}`);
       },
       'cat-remove': (el) => {
         const p = removeProduct(api, el.dataset.id);

@@ -71,8 +71,10 @@ test('every physics ring and vertex sits at or outside body + cloth thickness, n
       const pos = mesh.geometry.attributes.position, P = sf.rows.length;
       for (let v = 0; v < pos.count; v++) {
         const row = sf.rows[v % P];
-        const dx = (pos.getX(v) - row.cx) / sf.ex, dz = (pos.getZ(v) - row.cz) / sf.ez;
-        assert.ok(Math.hypot(dx, dz) >= row.bodyR + sf.thick - eps, `${p.id} ${size} vertex below body+thickness`);
+        // legs: true distance from the body limb axis; torso: in the body's own elliptical (EX, EZ) frame
+        const d = row.bx != null ? Math.hypot(pos.getX(v) - row.bx, pos.getZ(v) - row.bz)
+          : Math.hypot((pos.getX(v) - row.cx) / sf.ex, (pos.getZ(v) - row.cz) / sf.ez);
+        assert.ok(d >= row.bodyR + sf.thick - eps, `${p.id} ${size} ${sf.kind} vertex below body+thickness at y=${row.y}`);
       }
     }
   }
