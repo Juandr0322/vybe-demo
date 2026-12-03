@@ -18,7 +18,7 @@
 .vy-cat-sheet .h2 { margin-top: 4px; }
 .vy-cat-file { position: relative; overflow: hidden; min-height: 46px; }
 .vy-cat-file:focus-within { outline: 2px solid var(--vy-accent); outline-offset: 2px; }
-.vy-cat-hide { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.vy-cat-hide { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); opacity: 0; cursor: pointer; }
 .vy-cat-excel { margin-top: -4px !important; text-align: center; }
 .vy-cat-field { display: flex; flex-direction: column; gap: 6px; }
 .vy-cat-field > span { font-size: 12px; font-weight: 650; color: var(--vy-muted); }

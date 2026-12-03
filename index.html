@@ -409,9 +409,9 @@ input[type="range"],.check input{accent-color:#000}
 
 /* phone tabs: Shop, My size, Closet, Brand */
 .tabbar{grid-template-columns:repeat(4,1fr);background:#FFFFFF;border-top:1px solid var(--line);padding-block:0 env(safe-area-inset-bottom,0px)}
-.tab{min-height:56px;justify-content:center;gap:4px;padding:6px 0;border-top:2px solid transparent;margin-top:-1px;font:600 10.5px var(--font-body);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.tab{min-height:56px;justify-content:center;gap:4px;padding:6px 0;border:0;font:600 10.5px var(--font-body);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
 .tab svg{width:22px;height:22px}
-.tab[aria-selected="true"]{color:#000;border-top-color:#000}
+.tab[aria-selected="true"]{color:#000;box-shadow:inset 0 2px 0 #000}
 .tab[aria-selected="true"] svg{color:#000}
 
 /* breadcrumbs and option labels */
@@ -469,7 +469,7 @@ input[type="range"],.check input{accent-color:#000}
 .ft-sizes .size[aria-pressed="true"]{background:#000;border-color:#000;color:#FFFFFF}
 .ft-sizes .size .best{position:static;transform:none;padding:0;background:none;color:inherit;font:700 8.5px/1 var(--font-body);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
 .size-key{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted-2)}
-.size-key i{width:12px;height:12px;border:1px solid #000;background:var(--warn-bg);flex:0 0 auto}
+.size-key i{flex:0 0 auto;min-width:24px;height:18px;padding:0 4px;display:inline-grid;place-items:center;border:1px solid var(--warn);background:var(--warn-bg);color:var(--warn);font:600 10px/1 var(--font-body);font-style:normal}
 .notsure{display:flex;align-items:center;gap:6px;width:100%;min-height:48px;padding:0 14px;border:0;background:#F4F2EE;color:#000;text-align:left;font:500 11.5px var(--font-body);letter-spacing:.08em;text-transform:uppercase}
 .notsure b{font-weight:700}
 .notsure span{margin-left:auto;font-size:15px}
@@ -593,6 +593,13 @@ input[type="range"],.check input{accent-color:#000}
   .toast{bottom:32px}
 }
 @keyframes slide{from{transform:translateX(40px);opacity:.4}}
+#fitMatch{scroll-margin-top:28px}
+#fitCheck{scroll-margin-top:12px}
+@media (max-width:899px){
+  .st-chart summary,.linkbtn,.crumbs button{min-height:44px}
+  .crumbs{min-height:44px}
+  .ob-pad input[type="range"]{height:44px;margin:0}
+}
 /* brand admin (dash) has its own top bar: no store header or demo strip there */
 body[data-view="dash"] .sitehead,body[data-view="dash"] .demo-strip{display:none}
 .demo-fab{display:none!important}
@@ -1432,7 +1439,7 @@ function renderFit(){
     <div class="pdp-opt">
       <div class="opt-row"><p class="opt-l">Size: <span>${esc(sel)}</span></p><button class="linkbtn" data-action="size-guide">Size guide</button></div>
       <div class="sizes ft-sizes" role="group" aria-label="Size">${p.sizes.map(s=>`<button class="size${tight.has(s)?' tight':''}" data-action="fit-size" data-size="${esc(s)}" aria-pressed="${s===sel}"${tight.has(s)?` aria-label="${esc(s)}, runs tight on you"`:''}>${esc(s)}${s===rec.size?'<span class="best">Best fit</span>':''}</button>`).join('')}</div>
-      ${tight.size?'<p class="size-key"><i></i>Shaded sizes run tight on you</p>':''}
+      ${tight.size?`<p class="size-key"><i aria-hidden="true">${esc([...tight][0])}</i>Shaded sizes run tight on you</p>`:''}
       <button class="notsure" data-action="not-sure">Not sure? <b>Find my size with Vybe</b><span aria-hidden="true">→</span></button>
     </div>
     <section class="fitcheck" id="fitCheck" aria-label="Fit check by Vybe">
