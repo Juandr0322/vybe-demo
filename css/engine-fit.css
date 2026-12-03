@@ -12,7 +12,7 @@
 .vy-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 10px 14px;
   border-radius: var(--vy-radius, 24px); background: var(--vy-card, #FFF); border: 1px solid var(--vy-line, #E4E4E0);
   font: 600 11.5px var(--font-mono, ui-monospace, monospace); color: var(--vy-ink, #121212); }
-.vy-legend[hidden] { display: none; }
+.vy-legend[hidden], .vy-fitctl[hidden], .vy-fitbtn[hidden] { display: none; }
 .vy-legend-i { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .vy-legend-i i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 body.no-3d .vy-fitctl, body.no-3d .vy-legend { display: none; }

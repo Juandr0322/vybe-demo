@@ -10,9 +10,6 @@
 <title>Vybe Prototype</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
-<script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
-</script>
 <style>
 /* Layout: presenter rail beside a phone frame on wide screens; on phones the app fills the screen. Hang-tag cards carry the clothing data. */
 :root{
@@ -919,7 +916,7 @@ async function initThree(){
     // Vybe.loadThree (js/scene.js) loads the vendored copy, offline on file:// too. The two lines after it are the old path, used only without it.
     if(window.Vybe&&Vybe.loadThree)try{({THREE,OrbitControls}=await Vybe.loadThree())}catch(e){console.warn('[vybe] local three',e)}
     if(!THREE&&location.protocol!=='file:'){try{THREE=await import('./vendor/three/three.module.js');({OrbitControls}=await import('./vendor/three/OrbitControls.js'))}catch(e){THREE=null}}
-    if(!THREE){THREE=await import('three');({OrbitControls}=await import('three/addons/controls/OrbitControls.js'))}
+    if(!THREE)throw new Error('three.js missing from vendor/three');
     V.T=THREE;
     const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
@@ -946,7 +943,8 @@ async function initThree(){
     Object.assign(V,{renderer,scene,camera,controls,root,ground,ready:true});
     V.ro=new ResizeObserver(resizeStage);
     document.body.classList.add('has-3d');
-    const loop=()=>{requestAnimationFrame(loop);if(!V.mount||document.hidden)return;controls.update();if(V.onFrame)V.onFrame();renderer.render(scene,camera)};
+    let idle=0;// render on change; while idle only a few times a second (saves phone battery)
+    const loop=()=>{requestAnimationFrame(loop);if(!V.mount||document.hidden)return;const moved=controls.update();if(V.onFrame)V.onFrame();if(!moved&&!V.dirty&&++idle%15)return;V.dirty=false;renderer.render(scene,camera)};
     loop();
     if(window.Vybe&&Vybe.onScene)Vybe.onScene(V);
     sync3D();
@@ -956,7 +954,7 @@ async function initThree(){
 }
 function resizeStage(){
   if(!V.mount)return;const w=V.mount.clientWidth,h=V.mount.clientHeight;if(w<2||h<2)return;
-  V.renderer.setSize(w,h,false);V.camera.aspect=w/h;V.camera.updateProjectionMatrix();
+  V.dirty=true;V.renderer.setSize(w,h,false);V.camera.aspect=w/h;V.camera.updateProjectionMatrix();
 }
 function activeStageId(){
   if(state.obOpen) return ['welcome','result'].includes(state.ob.step)?'stageOnboard':null;
@@ -979,6 +977,7 @@ function sync3D(){
   if(V.mount!==el){el.appendChild(V.renderer.domElement);V.mount=el;V.ro.disconnect();V.ro.observe(el);resizeStage()}
   const o=displayedOutfit();
   if(window.Vybe&&Vybe.avatar)Vybe.avatar.sync(avatarCtx(o));
+  V.dirty=true;
 }
 let rebuildQueued=false;
 function queue3D(){if(rebuildQueued)return;rebuildQueued=true;requestAnimationFrame(()=>{rebuildQueued=false;sync3D()})}

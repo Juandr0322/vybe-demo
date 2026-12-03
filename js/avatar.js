@@ -378,15 +378,15 @@ function printTexture(it){
   }
   // Tell the texture/material caches which entries are still in use.
   function retainCaches(V) {
-    const mk = new Set(), tk = new Set();
+    const mk = new Set();
     V.root.traverse((o) => {
       (Array.isArray(o.material) ? o.material : o.material ? [o.material] : []).forEach((m) => {
         if (m.userData && m.userData.vyKey) mk.add(m.userData.vyKey);
-        ['map', 'normalMap', 'roughnessMap'].forEach((k) => { const t = m[k]; if (t && t.userData && t.userData.vyKey) tk.add(t.userData.vyKey); });
       });
     });
-    // materials.retain also retains exactly the textures those materials use
-    try { if (Vy.materials && Vy.materials.retain) Vy.materials.retain(Array.from(mk)); else if (Vy.textures && Vy.textures.retain) Vy.textures.retain(Array.from(tk)); } catch (e) { console.warn('[vybe] retain', e); }
+    // materials.retain also retains exactly the textures those materials use. Without Vybe.materials there is
+    // nothing cached to release (shared maps have no per-set key, so never call textures.retain directly).
+    try { if (Vy.materials && Vy.materials.retain) Vy.materials.retain(Array.from(mk)); } catch (e) { console.warn('[vybe] retain', e); }
   }
 
   // Runs the legacy builder into a scratch root and returns its group (scaled by B.s).
@@ -488,16 +488,19 @@ function printTexture(it){
     return out;
   }
   // A tapered limb from a to b: profile [[t, r], ...] (t 0..1 along the bone), rounded ends.
-  function limbGeo(T, a, b, prof, segs) {
+  function limbGeo(T, a, b, prof, segs, open) {
     const len = a.distanceTo(b);
     const rAt = (t) => {
       for (let i = 1; i < prof.length; i++) if (t <= prof[i][0]) { const [t0, r0] = prof[i - 1], [t1, r1] = prof[i]; return lerp(r0, r1, smooth((t - t0) / ((t1 - t0) || 1))); }
       return prof[prof.length - 1][1];
     };
     const pts = [], r0 = prof[0][1], r1 = prof[prof.length - 1][1];
-    for (let i = 0; i <= 5; i++) { const a2 = (-Math.PI / 2) * (1 - i / 5); pts.push(new T.Vector2(Math.max(0.0005, r0 * Math.cos(a2)), r0 * Math.sin(a2))); }
-    for (let i = 1; i < 14; i++) { const t = i / 14; pts.push(new T.Vector2(rAt(t), t * len)); }
-    for (let i = 0; i <= 5; i++) { const a2 = (Math.PI / 2) * (i / 5); pts.push(new T.Vector2(Math.max(0.0005, r1 * Math.cos(a2)), len + r1 * Math.sin(a2))); }
+    if (open) { for (let i = 0; i <= 16; i++) { const t = i / 16; pts.push(new T.Vector2(rAt(t), t * len)); } }
+    else {
+      for (let i = 0; i <= 5; i++) { const a2 = (-Math.PI / 2) * (1 - i / 5); pts.push(new T.Vector2(Math.max(0.0005, r0 * Math.cos(a2)), r0 * Math.sin(a2))); }
+      for (let i = 1; i < 14; i++) { const t = i / 14; pts.push(new T.Vector2(rAt(t), t * len)); }
+      for (let i = 0; i <= 5; i++) { const a2 = (Math.PI / 2) * (i / 5); pts.push(new T.Vector2(Math.max(0.0005, r1 * Math.cos(a2)), len + r1 * Math.sin(a2))); }
+    }
     const geo = new T.LatheGeometry(pts, segs);
     const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3().subVectors(b, a).normalize());
     geo.applyMatrix4(new T.Matrix4().compose(a, q, new T.Vector3(1, 1, 1)));
@@ -522,7 +525,6 @@ function printTexture(it){
     push(ellipsoid(T, v3(0, 1.645, 0.005), 0.105, [0.9, 1.1, 0.98], R.head));
     push(ellipsoid(T, v3(0, 1.592, 0.028), 0.068, [0.86, 0.72, 0.92], Math.round(R.head * 0.6)));
     push(ellipsoid(T, v3(0, 1.634, 0.098), 0.013, [0.72, 1.45, 1.0], 14, new T.Quaternion().setFromEuler(new T.Euler(-0.25, 0, 0))));
-    push(ellipsoid(T, v3(0, 1.676, 0.066), 0.078, [0.95, 0.2, 0.5], Math.round(R.head * 0.6)));
     for (const sd of [-1, 1]) push(ellipsoid(T, v3(sd * 0.093, 1.64, -0.004), 0.022, [0.42, 1, 0.75], 12));
     const thighR = Math.max(0.058, B.hr * 0.46);
     for (const sd of [1, -1]) {
@@ -575,10 +577,23 @@ function printTexture(it){
       const { g } = legacyBuild(ctx, o);
       const skin = g.children[0] && g.children[0].material;
       const moved = [];
+      const smoothLegs = c === 'bottom' && it.sub !== 'shorts';
+      let legMat = null;
       g.children.slice().forEach((m) => {
+        const gt = m.geometry && m.geometry.type;
         if (m.material === skin) { if (m.geometry) m.geometry.dispose(); }
+        else if (smoothLegs && (gt === 'CylinderGeometry' || gt === 'SphereGeometry')) { legMat = m.material; m.geometry.dispose(); g.remove(m); }
         else { g.remove(m); out.add(m); moved.push(m); }
       });
+      if (smoothLegs && legMat) {
+        const B = E.B, thighR = Math.max(0.058, B.hr * 0.46), narrow = it.sub === 'joggers' ? 0.054 : 0.063;
+        for (const sd of [1, -1]) {
+          const top = new T.Vector3(sd * B.hx, 0.92, 0), ank = new T.Vector3(sd * (B.hx + 0.01), 0.13, 0);
+          const kt = (0.92 - 0.475) / (0.92 - 0.13);
+          const geo = limbGeo(T, ank, top, [[0, narrow], [1 - kt, 0.0785], [1, thighR + 0.023]], quality(ctx) === 'low' ? 16 : 28, true);
+          const lm = new T.Mesh(geo, legMat); out.add(lm); moved.push(lm);
+        }
+      }
       if (skin) skin.dispose();
       if (c === 'top' && it.sub !== 'dress') info.top = { it, inf: KNIT.includes(it.sub) ? 0.02 : 0.014, y0: KNIT.includes(it.sub) ? 0.825 : it.sub === 'shirt' ? 0.83 : 0.845 };
       if (c === 'bottom') info.bottom = { it };
@@ -664,33 +679,64 @@ function printTexture(it){
     return rows[rows.length - 1];
   }
   // Text label as a camera-facing sprite (canvas texture, generated in the browser; no image files).
+  // Two short lines ("● waist 30.3" / "29.5–30.5 in") so the label fits beside the arms on a phone.
   function labelSprite(T, text, ring) {
     const doc = G.document;
     if (!doc || !doc.createElement) return null;
     const c = doc.createElement('canvas'), x = c.getContext && c.getContext('2d');
     if (!x) return null;
-    const H = 56, font = '600 28px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    const lines = String(text).split(' · '), FS = 28, LH = 36, PAD = 14, H = PAD * 2 + LH * lines.length - (LH - FS);
+    const font = '600 ' + FS + 'px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
     x.font = font;
-    const m = x.measureText ? x.measureText(text) : null;
-    const W = Math.ceil(((m && m.width) || text.length * 17) + 52);
+    const wOf = (t) => { const m = x.measureText ? x.measureText(t) : null; return (m && m.width) || t.length * 17; };
+    const W = Math.ceil(Math.max.apply(null, lines.map((t, k) => wOf(t) + (k ? 0 : 26))) + PAD * 2 + 4);
     c.width = W; c.height = H;
     x.font = font; x.textBaseline = 'middle';
-    x.fillStyle = 'rgba(255,255,255,0.94)'; x.strokeStyle = ring; x.lineWidth = 4;
+    x.fillStyle = 'rgba(255,255,255,0.95)'; x.strokeStyle = ring; x.lineWidth = 4;
     x.beginPath();
-    if (x.roundRect) x.roundRect(2, 2, W - 4, H - 4, 26); else x.rect(2, 2, W - 4, H - 4);
+    if (x.roundRect) x.roundRect(2, 2, W - 4, H - 4, 18); else x.rect(2, 2, W - 4, H - 4);
     x.fill(); x.stroke();
-    x.fillStyle = ring; x.beginPath(); x.arc(26, H / 2, 8, 0, Math.PI * 2); x.fill();
-    x.fillStyle = '#121212'; x.fillText(text, 42, H / 2 + 1);
+    x.fillStyle = ring; x.beginPath(); x.arc(PAD + 9, PAD + FS / 2, 8, 0, Math.PI * 2); x.fill();
+    lines.forEach((t, k) => { x.fillStyle = k ? '#3d3d3d' : '#121212'; x.fillText(t, PAD + 2 + (k ? 0 : 26), PAD + FS / 2 + k * LH + 1); });
     const tex = new T.CanvasTexture(c);
     tex.colorSpace = T.SRGBColorSpace; tex.userData.vyOwn = true;
-    const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false, transparent: true }));
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false, transparent: true, sizeAttenuation: false, toneMapped: false }));
     sp.renderOrder = 20;
+    sp.frustumCulled = false;
     sp.userData.aspect = W / H;
+    sp.userData.textFrac = FS / H;
     return sp;
   }
+  // Keeps a label a fixed size on screen (text 12-14 CSS px), beside the body on the
+  // camera's left or right (outside the arms), and slides it back inside the stage when it would overflow.
+  function placeLabel(T, sp, y, side, dist, up) {
+    const q = new T.Quaternion(), sc = new T.Vector3(), r = new T.Vector3(), v = new T.Vector3();
+    sp.onBeforeRender = function (renderer, scene, camera) {
+      const el = renderer.domElement, Hc = el.clientHeight || el.height || 600, Wc = el.clientWidth || el.width || 800;
+      const P = camera.projectionMatrix.elements, hpx = clamp(Hc * 0.036, 12, 14) / (this.userData.textFrac || 0.5);
+      const sy = (2 * hpx) / (P[5] * Hc), sx = sy * this.userData.aspect;
+      const par = this.parent;
+      if (!par) return;
+      par.getWorldQuaternion(q); par.getWorldScale(sc);
+      r.setFromMatrixColumn(camera.matrixWorld, 0).applyQuaternion(q.invert()).setY(0);
+      if (r.lengthSq() < 1e-8) r.set(1, 0, 0);
+      r.normalize();
+      this.position.set(r.x * dist * side, y, r.z * dist * side);
+      this.scale.set(sx / sc.x, sy / sc.y, 1);
+      this.updateMatrixWorld();
+      v.setFromMatrixPosition(this.matrixWorld).project(camera);
+      const w = sx * P[0], m = 16 / Wc * 2; // label width and a 8 px margin, in NDC
+      const lo = 1 - (1 - m - v.x) / w, hi = (v.x + 1 - m) / w;
+      const cx = lo > hi ? (lo + hi) / 2 : clamp(side > 0 ? 0 : 1, lo, hi);
+      this.center.set(cx, up ? -0.05 : 1.05); // above or below its tape line, so stacked labels never overlap
+    };
+  }
+  // Short label: "waist 30.3 · 29.5–30.5 in" (the shopper's number, then the size's range), the same
+  // numbers as the fit rows; metric uses the same conversion as the fit rows.
   function tapeText(row, size, metric) {
-    const t = row.body == null ? `${row.label} · ${size}: ${row.min}–${row.max} in` : `${row.label} · you ${row.body} in · ${size}: ${row.min}–${row.max} in`;
-    return metric && Vy.units && Vy.units.textInToCm ? Vy.units.textInToCm(t) : t;
+    const f = metric && Vy.units && Vy.units.fmtCm ? Vy.units.fmtCm : (x) => String(x);
+    const u = metric ? 'cm' : 'in', dim = String(row.dim || row.label || '').toLowerCase();
+    return row.body == null ? `${dim} · ${f(row.min)}–${f(row.max)} ${u}` : `${dim} ${f(row.body)} · ${f(row.min)}–${f(row.max)} ${u}`;
   }
 
   /* ---------- the physics garment ---------- */
@@ -782,7 +828,7 @@ function printTexture(it){
       return uvScale(geo, curve.getLength() * cm, 2 * Math.PI * r * cm);
     };
     // thread: gold topstitch on denim, tone-on-tone elsewhere
-    const STITCH_R = 0.0011;
+    const STITCH_R = 0.0011, RIB_H = 0.05;
     const stitch = (pts, closed) => { if (pts.length < 2 || fitMap) return; const geo = curveG(pts, STITCH_R, closed, Q === 'low' ? 3 : 4); if (denim) put('stitch', geo); else put('cloth', geo, [0.72, 0.72, 0.72]); };
     const ribbedTube = (a, b, r, ribs, amp, col) => {
       const geo = new T.CylinderGeometry(r, r, a.distanceTo(b), ribs * R.rib, 2, true);
@@ -808,6 +854,7 @@ function printTexture(it){
     // Builds one torso surface from y0 to y1. under(y): extra radius from layers underneath.
     function torso(rings, y0, y1, opts) {
       const o = opts || {};
+      const ribK = (y) => smooth((y0 + RIB_H + 0.03 - y) / 0.03); // 1 inside the rib band, easing to 0 above it
       const under = o.under || (() => 0);
       const rs = rings.slice().sort((a, b) => b.y - a.y); // top first
       const dAt = (y) => {
@@ -841,14 +888,22 @@ function printTexture(it){
           const ct = clamp((o.cap.top - y) / (o.cap.top - y0), 0, 1);
           r = Math.max(r, o.cap.r * Math.sqrt(Math.max(0, 1 - ct * ct)));
         }
-        if (o.rib && y < y0 + 0.028) { const t = 1 - (y - y0) / 0.028; r = lerp(r, Math.max(minAt(y) + 0.002, r - 0.006), smooth(t)); }
+        if (o.rib) r = lerp(r, minAt(y) + 0.005, ribK(y));
         return Math.max(r, minAt(y));
       };
-      const ys = heights(y0, y1, 0.008, rings.map((r) => r.y));
+      const ys = heights(y0, y1, 0.008, rings.map((r) => r.y).concat(o.rib ? [y0 + RIB_H, y0 + RIB_H + 0.015] : []));
       const rows = ys.map((y) => {
         const reg = regionAt(y), st = strainAt(y);
-        return { y, cx: 0, cz: 0, minR: minAt(y), bodyR: B.rAt(y), thick, r: nominal(y), region: reg.name, status: reg.status, strain: st.st, ringY: st.ry };
+        return { y, cx: 0, cz: 0, minR: minAt(y), bodyR: B.rAt(y), thick, r: nominal(y), region: reg.name, status: reg.status, strain: st.st, ringY: st.ry,
+          foldK: o.rib ? 1 - ribK(y) : 1 };
       });
+      // Skirts: soften the change of slope where the cloth leaves the hip (no hard crease).
+      if (skirtTop > 0) {
+        for (let pass = 0; pass < 6; pass++) {
+          const r0 = rows.map((w) => w.r);
+          for (let i = 1; i < rows.length - 1; i++) if (rows[i].y < skirtTop + 0.06 && rows[i].y > y0 + 0.02) rows[i].r = Math.max(rows[i].minR, (r0[i - 1] + 2 * r0[i] + r0[i + 1]) / 4);
+        }
+      }
       const m = ringMesh(T, rows, R.torso, EX, EZ, mat, surfaceShader(o), cm, uvK);
       m.name = 'vy-torso';
       m.userData.vy = { kind: 'torso', ex: EX, ez: EZ, rows, y0, y1, thick, at: (y) => ({ r: nominal(y), bodyR: B.rAt(y), min: minAt(y), thick }) };
@@ -868,7 +923,7 @@ function printTexture(it){
         let mul = 1, strainLocal = 0;
         if (gap > 0.0015 && !noFolds) {
           const fp = F.foldParams(gap * s * 100 * 2 * Math.PI, fab);
-          const amp = Math.min(fp.amp / 100 / s, gap * 0.9, row.r * 0.12);
+          const amp = Math.min(fp.amp / 100 / s, gap * 0.9, row.r * 0.12) * (row.foldK == null ? 1 : row.foldK);
           const w = Math.sin(fp.count * th + 0.7);
           r += amp * w;
           mul *= 1 - (R.ao ? 0.2 : 0.12) * Math.max(0, -w) * clamp(amp / 0.01, 0, 1); // inside of a fold is darker
@@ -930,12 +985,16 @@ function printTexture(it){
         put('cloth', tubeG(S1, j.E, rS, rE, segs), col);
         put('cloth', ballG(j.E, rE), col);
         const end = j.E.clone().addScaledVector(dEW, lEW + clamp(past, -lEW * 0.5, 0.03));
-        put('cloth', tubeG(j.E, end, rE - 0.001, rW, segs), col);
-        if (past > 0.02) { // extra length bunches at the wrist
-          for (const f of [0.03, 0.055]) put('cloth', torusAt(end.clone().addScaledVector(dEW, -f), dEW, rW + 0.002, 0.0045), clothCol(st, 0.94));
+        if (o.rib) {
+          // knit sleeve: blouses over the cuff (more when it is long), gathers, then a snug ribbed cuff to the wrist
+          const rC = 0.034 + thick + 0.003, cuffTop = end.clone().addScaledVector(dEW, -0.055), gTop = end.clone().addScaledVector(dEW, -0.075);
+          put('cloth', tubeG(j.E, gTop, rE - 0.001, rW, segs), col);
+          put('cloth', tubeG(gTop, cuffTop.clone().addScaledVector(dEW, 0.004), rW, rC + 0.001, segs), clothCol(st, 0.9));
+          ribbedTube(cuffTop, end, rC, 24, 0.001, clothCol(st, 0.95));
+        } else {
+          put('cloth', tubeG(j.E, end, rE - 0.001, rW, segs), col);
+          stitch(ringPts(end.clone().addScaledVector(dEW, -0.012), end, rW + 0.001, 0), true);
         }
-        if (o.rib) ribbedTube(end.clone().addScaledVector(dEW, -0.05), end, rW + 0.001, 22, 0.0015, clothCol(st, 0.95));
-        else stitch(ringPts(end.clone().addScaledVector(dEW, -0.012), end, rW + 0.001, 0), true);
       }
     }
     // a ring of points around an axis (for cuff/hem stitches); off = distance back from b along the axis
@@ -1000,7 +1059,7 @@ function printTexture(it){
       buildSleeves({ base0: 0.064, inf, rib: false });
       put('cloth', ringG(surf.nominal(hemY) + 0.001, hemY, 0.006), clothCol(statusFor('hem', hemY)));
       const wst = statusFor('waist');
-      put('cloth', ringG(surf.nominal(0.98) + 0.004, 0.98, 0.008), clothCol(wst, 0.9));
+      put('cloth', ringG(rowAt(surf.rows, 0.98).maxR + 0.003, 0.98, 0.008), clothCol(wst, 0.9));
       // wrap edge (a soft raised fold) and the tie bow at the right hip
       const edge = [];
       for (let y = 0.99; y <= 1.43; y += 0.04) edge.push(surf.pt(wrapTh(y), y, 0.002));
@@ -1032,12 +1091,12 @@ function printTexture(it){
       else put('cloth', ringG(0.066 + inf * 0.6, 1.447, 0.008), cc);
       if (tgt.rib) {
         // ribbed waistband: fine vertical ridges (1 cm apart) on a band over the hem
-        const ribRows = heights(y0, y0 + 0.032, 0.008).map((y) => ({ y, cx: 0, cz: 0, minR: surf.minAt(y), r: rowAt(surf.rows, y).maxR + 0.0015, strain: 0 }));
+        const ribRows = heights(y0 - 0.001, y0 + RIB_H, 0.005).map((y) => ({ y, cx: 0, cz: 0, minR: surf.minAt(y), r: rowAt(surf.rows, Math.max(y, y0)).r + 0.0012 - (y < y0 + 0.003 ? 0.0015 : 0), strain: 0 }));
         const circCm = 2 * Math.PI * ribRows[0].r * ((EX + EZ) / 2) * cm, ribs = Math.max(24, Math.round(circCm / 1.0));
         const rm = ringMesh(T, ribRows, ribs * R.rib, EX, EZ, mat, (row, th, out) => {
           const w = 0.5 + 0.5 * Math.cos(ribs * th);
-          out.r = row.r + 0.0014 * w;
-          out.c = fitMap ? statusRGB[hemSt] || statusRGB.info : [0.86 + 0.14 * w, 0.86 + 0.14 * w, 0.86 + 0.14 * w];
+          out.r = row.r + 0.001 * w;
+          out.c = fitMap ? statusRGB[hemSt] || statusRGB.info : [0.9 + 0.1 * w, 0.9 + 0.1 * w, 0.9 + 0.1 * w];
         }, cm, null);
         put('cloth', rm.geometry);
       } else {
@@ -1046,9 +1105,7 @@ function printTexture(it){
       }
       buildSleeves({ base0: tgt.outer ? 0.072 : 0.064, inf, rib: tgt.rib && !tgt.puffer });
       if (tgt.hood) {
-        const hood = uvScale(new T.SphereGeometry(0.13 + inf * 0.3, 24, 16, Math.PI, Math.PI, 0, Math.PI * 0.7), 0.5 * cm, 0.3 * cm);
-        hood.applyMatrix4(new T.Matrix4().compose(v3(0, 1.5, -0.03), new T.Quaternion(), v3(1, 0.78, 0.95)));
-        put('cloth', hood, clothCol(chestSt, 0.97));
+        foldedHood(chestSt);
         // drawcords with aglets
         if (!fitMap) {
           for (const x of [-0.034, 0.034]) {
@@ -1068,6 +1125,36 @@ function printTexture(it){
         if (pts.length > 1 && !fitMap) put('metal', curveG(pts, 0.006, false, 6));
       }
       if (tgt.puffer) [0.9, 1.0, 1.1, 1.2, 1.3].filter((y) => y > y0).forEach((y) => put('cloth', ringG(surf.nominal(y) + 0.003, y, 0.007), clothCol(statusFor('chest', y), 0.8)));
+    }
+
+    function foldedHood(st) {
+      const nu = Q === 'low' ? 20 : 32, nv = Q === 'low' ? 8 : 12, half = 1.3, yTop = 1.425;
+      const yBot = (u) => 1.235 + 0.12 * u * u; // the hood's point sits low at the centre back
+      const offAt = (u, t) => 0.003 + 0.017 * Math.pow(Math.max(0, 1 - u * u), 0.5) * (0.3 + 0.7 * smooth(t * 1.3));
+      const pos = [], uv = [], col = [], idx = [], E2 = (EX + EZ) / 2;
+      for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+        const u = (i / nu) * 2 - 1, t = j / nv, th = Math.PI + u * half, y = lerp(yBot(u), yTop, t);
+        const rr = rowAt(surf.rows, y).maxR + offAt(u, t);
+        pos.push(rr * Math.sin(th) * EX, y, rr * Math.cos(th) * EZ);
+        uv.push(th * rr * E2 * cm, y * cm);
+        const a = fitMap ? 1 : 1 - 0.25 * (1 - smooth(t / 0.25)) - 0.15 * smooth((Math.abs(u) - 0.8) / 0.2);
+        col.push(a, a, a);
+      }
+      for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
+      const geo = new T.BufferGeometry();
+      geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+      geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+      geo.setIndex(idx); geo.computeVertexNormals();
+      put('cloth', geo, clothCol(st, 0.97));
+      // the rolled opening edge: over the shoulders from the front neckline and around the back of the neck
+      const rim = [];
+      for (let k = 0; k <= 24; k++) {
+        const th = lerp(0.42, 2 * Math.PI - 0.42, k / 24), u = (th - Math.PI) / half;
+        const y = Math.abs(u) <= 1 ? yTop + 0.004 : lerp(yTop + 0.004, 1.438, smooth(Math.abs(u) - 1));
+        rim.push(surf.pt(th, y, Math.abs(u) <= 1 ? offAt(u, 1) + 0.003 : 0.006));
+      }
+      put('cloth', curveG(rim, 0.0075, false, Q === 'low' ? 5 : 7), clothCol(st, 0.93));
     }
 
     function kangaroo(yB, yT, st) {
@@ -1099,8 +1186,8 @@ function printTexture(it){
       // belt loops on the waistband
       for (const th of [0.42, -0.42, 1.6, -1.6, Math.PI]) {
         const n = v3(Math.sin(th) / EX, 0, Math.cos(th) / EZ).normalize();
-        const c = v3(Rw * Math.sin(th) * EX, waistY - 0.005, Rw * Math.cos(th) * EZ).addScaledVector(n, 0.0105);
-        const box = uvScale(new T.BoxGeometry(0.01, 0.034, 0.004), 0.01 * cm, 0.034 * cm);
+        const c = v3(Rw * Math.sin(th) * EX, waistY - 0.007, Rw * Math.cos(th) * EZ).addScaledVector(n, 0.0094);
+        const box = uvScale(new T.BoxGeometry(0.01, 0.022, 0.003), 0.01 * cm, 0.022 * cm);
         box.applyMatrix4(new T.Matrix4().compose(c, new T.Quaternion().setFromAxisAngle(UP, Math.atan2(n.x, n.z)), v3(1, 1, 1)));
         put('cloth', box, clothCol(wst, 0.8));
       }
@@ -1233,7 +1320,14 @@ function printTexture(it){
         const text = tapeText(row, size, metric), ringCol = F.STATUS_COLOR[row.status] || F.STATUS_COLOR.info;
         info.tape.push({ dim: rg.name, y, text, status: row.status });
         const sp = labelSprite(T, text, ringCol);
-        if (sp) { const hgt = 0.034; sp.scale.set(hgt * sp.userData.aspect, hgt, 1); sp.center.set(0, 0.5); sp.position.set(rad * EX + 0.035, y, 0); sp.name = 'vy-tape-label'; g.add(sp); }
+        if (sp) {
+          // chest right, waist left, hip right: neighbours never overlap
+          const side = rg.name === 'waist' ? -1 : 1;
+          const up = rg.name !== 'hip';
+          const hgt = 0.05; sp.scale.set(hgt * sp.userData.aspect, hgt, 1); sp.center.set(side > 0 ? 0 : 1, up ? 0 : 1); sp.position.set(side * (B.sx + 0.17), y, 0);
+          placeLabel(T, sp, y, side, B.sx + 0.16, up);
+          sp.name = 'vy-tape-label'; g.add(sp);
+        }
       }
     }
 
@@ -1284,10 +1378,45 @@ function printTexture(it){
     return true;
   }
 
+  // The first size switch pays one-off costs (JIT, lazily built tables): after a full build, build the
+  // neighbouring size once off-screen and throw it away, so the shopper's first switch is as fast as later ones.
+  function warmUp(ctx, E, tgt) {
+    if (E.warm || typeof G.setTimeout !== 'function') return;
+    E.warm = true;
+    // both neighbours, with their own fit rows when the page provides them (tight and loose sizes take different paths)
+    const sizes = ctx.fit.product.sizes || [], i = sizes.indexOf(ctx.fit.size);
+    const todo = [sizes[i - 1], sizes[i + 1]].filter((x) => x != null);
+    const step = () => {
+      const size = todo.shift();
+      if (size == null || ctx.V._vy !== E) return;
+      try {
+        const rows = Vy.api && Vy.api.fitRows ? Vy.api.fitRows(ctx.fit.product, ctx.profile, size) : ctx.fit.rows;
+        const g2 = buildGarment(Object.assign({}, ctx, { fit: Object.assign({}, ctx.fit, { size, rows }) }), E, tgt);
+        dispose(g2);
+      } catch (e) { /* warm-up only */ }
+      G.setTimeout(step, 30);
+    };
+    G.setTimeout(step, 30);
+  }
+
+  // If the engine path ever throws, fall back to the classic avatar for the rest of the session.
+  let engineBroken = false;
   // Returns true when it rebuilt.
   function sync(ctx) {
-    const tgt = physicsTarget(ctx);
-    if (tgt) return syncEngine(ctx, tgt);
+    const tgt = engineBroken ? null : physicsTarget(ctx);
+    if (tgt) {
+      try {
+        const r = syncEngine(ctx, tgt);
+        if (r && stats.rebuilt === 'all') warmUp(ctx, ctx.V._vy, tgt);
+        return r;
+      } catch (e) {
+        console.error('[vybe] engine avatar failed, using classic', e);
+        engineBroken = true;
+        try { clearAll(ctx.V); } catch (_) { /* already cleared */ }
+        ctx.V._vy = null; ctx.V.key = '';
+        try { injectFitControls(Vy.api); } catch (_) { /* no DOM */ }
+      }
+    }
     const k = key(ctx);
     if (k === ctx.V.key) return false;
     const t0 = now();
@@ -1353,7 +1482,11 @@ function printTexture(it){
     btn.setAttribute('aria-pressed', String(on));
     const tb = box.querySelector('[data-action="vy-tape"]');
     if (tb) tb.setAttribute('aria-pressed', String(!!(api.state && api.state.tapeLines)));
-    legend.hidden = !on;
+    // Classic avatar (?engine=off|classic, or the engine failed): Fit map, Tape and Look do nothing there, so hide them.
+    const classic = engineOff() || engineBroken;
+    box.querySelectorAll('[data-action="fit-map"],[data-action="vy-tape"],[data-action="vy-look"]').forEach((b) => { b.hidden = classic; });
+    box.hidden = classic;
+    legend.hidden = !on || classic;
   }
   function lookSheet(api) {
     return () => {
@@ -1386,5 +1519,6 @@ function printTexture(it){
     legacy, key, sync, physicsTarget, specFor, engineKeys, hairOf, HAIR_STYLES, HAIR_COLORS,
     lengths, budget, LEN_DEFAULT, FIT_LEN, RES, mergeGeos,
     get stats() { return stats; },
+    get engineBroken() { return engineBroken; },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

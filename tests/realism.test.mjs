@@ -141,13 +141,16 @@ test('tape lines use exactly the fit-row numbers, in inches or cm', () => {
   for (const t of tape) {
     const r = ctx.fit.rows.find((x) => x.dim === t.dim);
     assert.equal(t.status, r.status);
-    assert.ok(t.text.includes(`you ${r.body} in`) && t.text.includes(`${r.min}–${r.max} in`), t.text);
+    assert.equal(t.text, `${r.dim} ${r.body} · ${r.min}–${r.max} in`);
   }
   S.Vybe.units.fmtCm = S.Vybe.units.fmtCm || ((x) => String(x));
   if (S.Vybe.units.textInToCm) {
     S.Vybe.avatar.sync(mkCtx(V, jean, '30', { tapeLines: true, units: 'metric' }));
     const hip = V._vy.garmentG.userData.vy.tape.find((t) => t.dim === 'hip');
-    assert.ok(hip.text.includes('cm') && !hip.text.includes(' in'), hip.text);
+    const r = ctx.fit.rows.find((x) => x.dim === 'hip'), f = S.Vybe.units.fmtCm;
+    assert.equal(hip.text, `hip ${f(r.body)} · ${f(r.min)}–${f(r.max)} cm`);
+    // the fit rows' own metric text has the same numbers
+    assert.ok(S.Vybe.units.textInToCm(`you ${r.body} in`).includes(f(r.body) + ' cm'));
   }
   // off: no tape
   S.Vybe.avatar.sync(mkCtx(V, jean, '30', { tapeLines: false }));
@@ -167,4 +170,25 @@ test('?engine=classic forces the legacy avatar; quality low builds fewer triangl
   assert.equal(S.Vybe.avatar.physicsTarget(mkCtx(V, jean, '32')), null);
   S.Vybe.avatar.sync(mkCtx(V, jean, '32'));
   assert.equal(S.Vybe.avatar.stats.path, 'legacy');
+});
+
+test('engine failure falls back to the classic avatar and stays there', () => {
+  const S = sandbox(false);
+  const errs = [];
+  S.console = { ...console, error: (...a) => errs.push(a.join(' ')) };
+  const V = { T, root: new T.Group(), key: '' };
+  const jean = P('nd-jean');
+  S.Vybe.avatar.sync(mkCtx(V, jean, '32'));
+  assert.equal(S.Vybe.avatar.stats.path, 'engine');
+  const real = S.Vybe.fabric.fabricFor;
+  S.Vybe.fabric.fabricFor = () => { throw new Error('boom'); };
+  assert.equal(S.Vybe.avatar.sync(mkCtx(V, jean, '34')), true);
+  assert.equal(S.Vybe.avatar.stats.path, 'legacy');
+  assert.equal(S.Vybe.avatar.engineBroken, true);
+  assert.equal(V._vy, null);
+  assert.ok(V.root.children.length > 0, 'classic avatar built');
+  assert.ok(errs.some((e) => e.includes('engine avatar failed')));
+  S.Vybe.fabric.fabricFor = real;
+  S.Vybe.avatar.sync(mkCtx(V, jean, '30'));
+  assert.equal(S.Vybe.avatar.stats.path, 'legacy', 'stays classic for the session');
 });
