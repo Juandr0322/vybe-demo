@@ -861,6 +861,42 @@
   };
   /*@@SAMPLES_END@@*/
 
+  /* ---------- files: CSV/TSV text or an Excel workbook (js/xlsx-lite.js) ---------- */
+  const NO_XLSX = "This browser can't open .xlsx. Save as CSV.";
+  // How much a sheet looks like a size chart: xlsx-lite's name/header score plus columns autoMap knows as measurements.
+  function scoreSheet(sheet) {
+    const X = Vy.xlsx;
+    const rows = (sheet && sheet.rows) || [];
+    let hits = 0;
+    rows.slice(0, 15).forEach((r) => { hits = Math.max(hits, autoMap(r).filter((m) => ALL_DIMS.includes(m.field)).length); });
+    return (X && X.scoreSheet ? X.scoreSheet(rows, sheet.name) : 0) + hits;
+  }
+  function pickSheetIndex(sheets) {
+    let best = 0, top = -1;
+    (sheets || []).forEach((sh, i) => { const sc = scoreSheet(sh); if (sc > top) { top = sc; best = i; } });
+    return best;
+  }
+  // bytes (ArrayBuffer|Uint8Array) + file name -> Promise of
+  // {text} for delimited text, {sheets, pick} for a workbook, or {error: code, msg} for anything we can't read.
+  function readImportFile(bytes, name) {
+    const X = Vy.xlsx;
+    const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+    const kind = X ? X.sniff(u8) : (u8[0] === 0x50 && u8[1] === 0x4B ? 'zip' : 'text');
+    const binaryName = /\.(xlsx|xlsm|xls|pdf|numbers)$/i.test(name || '');
+    if (kind === 'text' && !binaryName) {
+      return Promise.resolve({ text: new TextDecoder('utf-8').decode(u8) });
+    }
+    if (!X) return Promise.resolve({ error: 'noxlsx', msg: NO_XLSX });
+    return X.readTable(u8).then((wb) => {
+      const sheets = wb.sheets || [];
+      if (!sheets.length) return { error: 'empty', msg: 'That workbook has no filled-in sheets. It needs a row of column names and at least one row of sizes.' };
+      return { sheets, pick: pickSheetIndex(sheets) };
+    }, (e) => {
+      const code = (e && e.code) || 'corrupt';
+      return { error: code, msg: X.MESSAGES[code] || X.MESSAGES.corrupt };
+    });
+  }
+
   const catalog = (Vy.catalog = {
     parseDelimited, autoMap, headerKey, parseRange, guessUnit, mapSub, mapColor, mapMaterial, mapFit, orderSizes,
     buildProducts, importText, exportCSV, TEMPLATE_CSV, sheetsCsvUrl, mergeImported, validStored, slugify,
@@ -868,6 +904,8 @@
     // manual entry
     nearestColorName, formDims, newEntry, formToTable, checkEntry, productToEntry, convertEntryUnits, applyPreset, upsertProduct, manualProduct,
     SIZE_PRESETS, COLORS, MATERIALS,
+    // files
+    readImportFile, scoreSheet, pickSheetIndex,
   });
 
   /* ================= app glue (runs only in the browser, after boot) ================= */
@@ -907,13 +945,33 @@
   }
 
   /* ---------- import sheet state ---------- */
-  let ui = null; // {step, text, source, table, mapping, flat, result, msg, busy}
-  const newUi = () => ({ step: 1, text: '', source: '', table: null, mapping: null, flat: false, result: null, msg: '', busy: false, paste: '', url: '' });
+  let ui = null; // {step: 1|'pick'|2, text, source, table, mapping, flat, result, msg, busy, file, sheets, pick}
+  const newUi = () => ({ step: 1, text: '', source: '', table: null, mapping: null, flat: false, result: null, msg: '', busy: false, paste: '', url: '', file: '', sheets: null, pick: 0, suggested: 0 });
 
   function rebuild(api) {
     if (!ui || !ui.table) return;
     const ids = api.STORE.products.filter((p) => !p.imported).map((p) => p.id).concat(importedOf(api).map((p) => p.id));
     ui.result = buildProducts(ui.table, ui.mapping, { flat: ui.flat, brand: api.STORE.brand, existingIds: ids });
+  }
+
+  // A file from the picker: CSV/TSV text goes straight to loadText; a workbook with several sheets asks which one first.
+  function loadFile(api, bytes, name) {
+    ui.busy = true; ui.msg = ''; api.refreshSheet();
+    return readImportFile(bytes, name).then((r) => {
+      if (!ui) return;
+      ui.busy = false;
+      if (r.error) { ui.msg = r.msg; ui.step = 1; ui.sheets = null; api.refreshSheet(); return; }
+      if (r.text != null) { ui.sheets = null; loadText(api, r.text, name); return; }
+      ui.file = name; ui.sheets = r.sheets; ui.pick = ui.suggested = r.pick;
+      if (r.sheets.length === 1) { useSheet(api, 0); return; }
+      ui.step = 'pick'; api.refreshSheet();
+    });
+  }
+  function useSheet(api, i) {
+    const sh = ui.sheets && ui.sheets[i];
+    if (!sh) return;
+    ui.pick = i;
+    loadText(api, Vy.xlsx.toDelimited(sh.rows), ui.sheets.length > 1 ? `${ui.file} · ${sh.name}` : ui.file);
   }
 
   function loadText(api, text, source) {
@@ -1146,8 +1204,8 @@
       return `<div class="vy-cat-sheet">
         <h2 class="h2">Import a size chart</h2>
         <p class="vy-muted small">One row per product and size, with chest, waist or hips. Inches or cm both work.</p>
-        <label class="vy-btn primary block vy-cat-file">Choose a CSV file<input type="file" id="vyCatFile" accept=".csv,.tsv,.txt" class="vy-cat-hide"></label>
-        <p class="vy-muted small vy-cat-excel">Using Excel? Save it as CSV first.</p>
+        <label class="vy-btn primary block vy-cat-file${ui.busy ? ' busy' : ''}">${ui.busy ? 'Reading the file…' : 'Choose a CSV or Excel file'}<input type="file" id="vyCatFile" accept=".csv,.tsv,.txt,.xlsx,.xls" class="vy-cat-hide"${ui.busy ? ' disabled' : ''}></label>
+        <p class="vy-muted small vy-cat-excel">CSV, TSV or Excel (.xlsx)</p>
         <label class="vy-cat-field"><span>Paste cells from a spreadsheet</span>
           <textarea id="vyCatPaste" rows="4" placeholder="Select the cells in your sheet, copy, and paste here" spellcheck="false">${esc(ui.paste || '')}</textarea></label>
         <button class="vy-btn block" data-action="cat-paste">Use pasted cells</button>
@@ -1159,6 +1217,20 @@
           <div class="vy-cat-two"><button class="vy-btn" data-action="cat-sample" data-k="clean">Try the clean sample</button>
           <button class="vy-btn" data-action="cat-sample" data-k="messy">Try the messy sample</button></div></div>
         <button class="vy-btn block vy-cat-ghost" data-action="close-sheet">Cancel</button>
+      </div>`;
+    }
+    if (ui.step === 'pick') {
+      const items = ui.sheets.map((sh, i) => {
+        const n = Math.max(0, sh.rows.length - 1);
+        return `<label class="vy-cat-pick"><input type="radio" name="vyCatSheet" data-cat-sheet="${i}"${i === ui.pick ? ' checked' : ''}>
+          <span><b>${esc(sh.name)}</b><span class="vy-muted small">${n} row${n === 1 ? '' : 's'}${i === ui.suggested ? ' · looks like a size chart' : ''}</span></span></label>`;
+      }).join('');
+      return `<div class="vy-cat-sheet">
+        <button class="vy-cat-back" data-action="cat-back">← Choose another file</button>
+        <h2 class="h2">Choose a sheet</h2>
+        <p class="vy-muted small">${esc(ui.file)} has ${ui.sheets.length} sheets. Pick the one with the size chart.</p>
+        <fieldset class="vy-cat-picks"><legend class="eyebrow">Sheets</legend>${items}</fieldset>
+        <button class="vy-btn primary block" data-action="cat-pick">Use this sheet</button>
       </div>`;
     }
     const res = ui.result || { products: [], errors: [], warnings: [], notes: [], units: {}, skipped: 0 };
@@ -1237,7 +1309,13 @@
     const open = () => { if (!ui) ui = newUi(); api.openSheet(() => sheetHTML(api)); };
     Object.assign(api.A, {
       'cat-import': () => { ui = newUi(); open(); },
-      'cat-back': () => { ui.step = 1; ui.msg = ''; api.refreshSheet(); },
+      'cat-back': () => {
+        const toPick = ui.step === 2 && ui.sheets && ui.sheets.length > 1;
+        ui.step = toPick ? 'pick' : 1; ui.msg = '';
+        if (!toPick) ui.sheets = null;
+        api.refreshSheet();
+      },
+      'cat-pick': () => { if (ui && ui.sheets) useSheet(api, ui.pick); },
       'cat-sample': (el) => { const k = el.dataset.k; loadText(api, SAMPLES[k] || '', k === 'messy' ? 'Messy sample' : 'Clean sample'); },
       'cat-paste': () => {
         const t = (document.getElementById('vyCatPaste') || {}).value || '';
@@ -1327,12 +1405,13 @@
         if (t.id === 'vyCatFile' && t.files && t.files[0]) {
           const f = t.files[0];
           const rd = new FileReader();
-          rd.onload = () => loadText(api, String(rd.result || ''), f.name);
+          rd.onload = () => loadFile(api, rd.result, f.name);
           rd.onerror = () => { ui.msg = "Couldn't read that file. Try saving it as CSV again."; api.refreshSheet(); };
-          rd.readAsText(f);
+          rd.readAsArrayBuffer(f);
           t.value = '';
           return;
         }
+        if (t.dataset && t.dataset.catSheet != null) { ui.pick = +t.dataset.catSheet; return; }
         if (t.id === 'vyCatFlat') { ui.flat = t.checked; rebuild(api); api.refreshSheet(); return; }
         if (t.dataset && t.dataset.catField != null) {
           const i = +t.dataset.catField, f = t.value;
