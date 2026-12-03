@@ -1,0 +1,35 @@
+/* Vybe engine styles. New UI only: existing screens are styled in index.html.
+   Each workstream has its own partial so parallel builders never edit the same file. */
+@import url("engine-fit.css");
+@import url("engine-body.css");
+@import url("engine-catalog.css");
+
+/* Refresh tokens, namespaced so they never override the page's own variables. */
+:root {
+  --vy-page: #F3F3F1;
+  --vy-card: #FFFFFF;
+  --vy-line: #E4E4E0;
+  --vy-ink: #121212;
+  --vy-muted: #5F5F5F;
+  --vy-accent: #2F55D4;
+  --vy-accent-soft: #EAF0FF;
+  --vy-warn-bg: #FFF1DE;
+  --vy-warn-ink: #8A4B00;
+  --vy-good: #2F7A4F;
+  --vy-bad: #B3261E;
+  --vy-roomy: #2F55D4;
+  --vy-radius: 24px;
+  --vy-radius-lg: 28px;
+  --vy-touch: 44px;
+}
+
+/* Shared components for the engine screens. */
+.vy-card { background: var(--vy-card); border: 1px solid var(--vy-line); border-radius: var(--vy-radius); padding: 16px; color: var(--vy-ink); }
+.vy-muted { color: var(--vy-muted); }
+.vy-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 4px 12px; border-radius: 999px; font: 600 12px/1.2 var(--font-mono, ui-monospace, monospace); background: var(--vy-accent-soft); color: var(--vy-accent); }
+.vy-pill.warn { background: var(--vy-warn-bg); color: var(--vy-warn-ink); }
+.vy-pill.good { background: #E7F3EC; color: var(--vy-good); }
+.vy-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--vy-touch); min-width: var(--vy-touch); padding: 0 18px; border-radius: 999px; border: 1px solid var(--vy-line); background: var(--vy-card); color: var(--vy-ink); font: 600 15px var(--font-body, system-ui, sans-serif); cursor: pointer; }
+.vy-btn.primary { background: #121212; border-color: #121212; color: #FFFFFF; }
+.vy-btn.block { width: 100%; }
+.vy-btn:focus-visible { outline: 2px solid var(--vy-accent); outline-offset: 2px; }
