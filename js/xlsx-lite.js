@@ -11,8 +11,10 @@
     notxlsx: "That isn't an Excel workbook. Save as .xlsx or CSV.",
     zip64: "This workbook is too large to open here. Save as .xlsx or CSV with fewer sheets.",
     nodecomp: "This browser can't open .xlsx. Save as CSV.",
-    corrupt: "This workbook looks damaged. Save as .xlsx or CSV."
+    corrupt: "This workbook looks damaged. Save as .xlsx or CSV.",
+    toolarge: "This workbook is too large to open here. Save just the size chart sheet as .xlsx or CSV."
   };
+  var MAX_INFLATE = 50 * 1024 * 1024; // total unzipped bytes per workbook (a zip bomb stops here)
 
   function fail(code) { var e = new Error(MESSAGES[code] || MESSAGES.corrupt); e.code = code; return e; }
 
@@ -77,17 +79,26 @@
     return out;
   }
 
-  function inflate(data) {
+  // Inflates one entry, reading chunk by chunk so the workbook's running total (budget.left) caps the output.
+  function inflate(data, budget) {
     if (typeof G.DecompressionStream !== "function") return Promise.reject(fail("nodecomp"));
-    var stream;
-    try { stream = new G.Blob([data]).stream().pipeThrough(new G.DecompressionStream("deflate-raw")); }
+    var reader, parts = [], size = 0;
+    try { reader = new G.Blob([data]).stream().pipeThrough(new G.DecompressionStream("deflate-raw")).getReader(); }
     catch (e) { return Promise.reject(fail("nodecomp")); }
-    return new G.Response(stream).arrayBuffer().then(function (ab) { return new Uint8Array(ab); },
-      function () { throw fail("corrupt"); });
+    function pump() {
+      return reader.read().then(function (r) {
+        if (r.done) { var out = new Uint8Array(size), o = 0; parts.forEach(function (p) { out.set(p, o); o += p.length; }); return out; }
+        size += r.value.length; budget.left -= r.value.length;
+        if (budget.left < 0) { try { reader.cancel(); } catch (e) { /* ignore */ } throw fail("toolarge"); }
+        parts.push(r.value);
+        return pump();
+      });
+    }
+    return pump().catch(function (e) { throw e && e.code === "toolarge" ? e : fail("corrupt"); });
   }
 
   // Promise<string|null> with the text of one entry (null if absent).
-  function readEntry(b, dir, name) {
+  function readEntry(b, dir, name, budget) {
     var e = dir[name];
     if (!e) return Promise.resolve(null);
     if (e.flags & 1) return Promise.reject(fail("encrypted"));
@@ -96,8 +107,8 @@
     var start = lo + 30 + u16(b, lo + 26) + u16(b, lo + 28), end = start + e.csize;
     if (end > b.length) return Promise.reject(fail("corrupt"));
     var data = b.subarray(start, end);
-    if (e.method === 0) return Promise.resolve(utf8(data));
-    if (e.method === 8) return inflate(data).then(utf8);
+    if (e.method === 0) return (budget.left -= data.length) < 0 ? Promise.reject(fail("toolarge")) : Promise.resolve(utf8(data));
+    if (e.method === 8) return inflate(data, budget).then(utf8);
     return Promise.reject(fail("corrupt"));
   }
 
@@ -157,10 +168,12 @@
     var cellRe = /<(?:\w+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/g, width = 0;
     while ((rm = rowRe.exec(xml))) {
       var rn = parseInt(attr(rm[1], "r"), 10), r = isFinite(rn) && rn > rows.length ? rn - 1 : rows.length;
+      if (rn > 1048576) throw fail("corrupt"); // Excel's last row: anything past it is a broken or hostile file
       var row = [], cm, next = 0; cellRe.lastIndex = 0;
       while (rm[2] && (cm = cellRe.exec(rm[2]))) {
         var ci = colIndex(attr(cm[1], "r"));
         if (ci < 0) ci = next;
+        if (ci > 16383) throw fail("corrupt"); // past column XFD
         var val = cellValue(cm[1], cm[2] || "", shared);
         while (row.length < ci) row.push("");
         row[ci] = val; next = ci + 1;
@@ -190,9 +203,10 @@
       if (kind === "xls" || kind === "encrypted" || kind === "pdf") throw fail(kind);
       if (kind !== "zip") throw fail("notxlsx");
       var dir = listZip(b);
+      var budget = { left: MAX_INFLATE };
       if (!dir["xl/workbook.xml"]) throw fail(dir["EncryptionInfo"] ? "encrypted" : "notxlsx");
-      return Promise.all([readEntry(b, dir, "xl/workbook.xml"), readEntry(b, dir, "xl/_rels/workbook.xml.rels"),
-        readEntry(b, dir, "xl/sharedStrings.xml")]).then(function (r) {
+      return Promise.all([readEntry(b, dir, "xl/workbook.xml", budget), readEntry(b, dir, "xl/_rels/workbook.xml.rels", budget),
+        readEntry(b, dir, "xl/sharedStrings.xml", budget)]).then(function (r) {
         var rels = {}, m, re = /<(?:\w+:)?Relationship\b[^>]*>/g;
         while ((m = re.exec(r[1] || ""))) { var id = attr(m[0], "Id"), tg = attr(m[0], "Target"); if (id && tg) rels[id] = resolveTarget(tg); }
         var shared = [], si = /<(?:\w+:)?si\b[^>]*?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?si>)/g;
@@ -203,7 +217,7 @@
           var rid = attr(m[0], "id"), path = rels[rid] || "xl/worksheets/sheet" + i + ".xml";
           list.push({ name: attr(m[0], "name") || "Sheet" + i, path: path });
         }
-        return Promise.all(list.map(function (s) { return readEntry(b, dir, s.path); })).then(function (xmls) {
+        return Promise.all(list.map(function (s) { return readEntry(b, dir, s.path, budget); })).then(function (xmls) {
           var sheets = [];
           list.forEach(function (s, k) {
             var rows = xmls[k] == null ? [] : parseSheet(xmls[k], shared);

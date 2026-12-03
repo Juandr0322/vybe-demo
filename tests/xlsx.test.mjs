@@ -168,3 +168,30 @@ test('the clean sample as .xlsx imports to the same products as the CSV', { skip
   const opts = { brand: 'Northline Denim' };
   assert.deepEqual(strip(C.importText(X.toDelimited(s.rows), opts)), strip(C.importText(csv, opts)));
 });
+
+/* ---------- limits (reviewer: hostile or broken files) ---------- */
+test('a row number past Excel\'s last row (1048576) is rejected as corrupt', async () => {
+  await rejects(X.readTable(makeXlsx([{ name: 'S', xml: '<row r="1048577"><c r="A1048577"><v>1</v></c></row>' }])), 'corrupt');
+  // The last real row is still fine to name (an empty one is dropped).
+  const ok = await table(makeXlsx([{ name: 'S', xml: '<row r="1"><c r="A1"><v>1</v></c></row><row r="1048576"/>' }]));
+  assert.deepEqual(ok.sheets[0].rows, [['1']]);
+});
+
+test('a column past XFD (16384) is rejected as corrupt', async () => {
+  await rejects(X.readTable(makeXlsx([{ name: 'S', xml: '<row r="1"><c r="XFE1"><v>1</v></c></row>' }])), 'corrupt');
+  await rejects(X.readTable(makeXlsx([{ name: 'S', xml: '<row r="1"><c r="ZZZZ1"><v>1</v></c></row>' }])), 'corrupt');
+  const ok = await table(makeXlsx([{ name: 'S', xml: '<row r="1"><c r="A1"><v>1</v></c><c r="C1"><v>3</v></c></row>' }]));
+  assert.deepEqual(ok.sheets[0].rows, [['1', '', '3']]);
+});
+
+test('decompression is capped at 50 MB per workbook (zip bomb) with the toolarge message', async () => {
+  // ~51 MB of spaces inside the sheet XML deflates to ~50 KB.
+  const pad = ' '.repeat(51 * 1024 * 1024);
+  const bomb = makeXlsx([{ name: 'S', xml: '<row r="1"><c r="A1"><v>1</v></c></row>' + pad }], { opts: { deflate: true } });
+  assert.ok(bomb.length < 1024 * 1024);
+  await rejects(X.readTable(bomb), 'toolarge');
+  assert.match(X.MESSAGES.toolarge, /too large.*Save just the size chart sheet/);
+  // A large but sane sheet still reads.
+  const big = makeXlsx([{ name: 'S', xml: '<row r="1"><c r="A1"><v>1</v></c></row>' + ' '.repeat(2 * 1024 * 1024) }], { opts: { deflate: true } });
+  assert.deepEqual((await table(big)).sheets[0].rows, [['1']]);
+});

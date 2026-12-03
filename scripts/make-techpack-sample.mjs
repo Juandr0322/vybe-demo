@@ -25,10 +25,10 @@ const SIZES = ['28', '30', '32', '34', '36', '38'];
 // [code, point of measure, tolerance, grade per size, base (size 32) value]. Only the base column is filled; the rest is graded.
 // The CSV writes values as fractions ("17 1/2"), the xlsx as numbers (17.5): both must give the same product.
 export const POMS = [
-  ['A', '1/2 waist relaxed', '1/2', '1', 17.5],
-  ['B', '1/2 hip 3in below waist', '1/2', '1', 21.5],
+  ['A', '1/2 waist relaxed', '1/2', '1', 16.5],
+  ['B', '1/2 hip 3in below waist', '1/2', '1', 21.25],
   ['C', 'Front rise', '1/4', '1/4', 10.5],
-  ['D', 'Inseam', '1/2', '0', 32],
+  ['D', 'Inseam', '1/2', '0', 31],
   ['E', '1/2 thigh 1in below crotch', '1/4', '1/2', 12.75],
   ['F', 'Leg opening', '1/4', '1/4', 7.5],
 ];

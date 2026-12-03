@@ -45,10 +45,12 @@
       try { if (s) { const v = s.getItem(PREFIX + k); return v == null ? d : JSON.parse(v); } } catch (e) { /* fall through */ }
       return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : d;
     },
+    // Returns true when the value reached localStorage, false when it is kept in memory only (quota full, private mode).
     set(k, v) {
       mem[k] = v;
       const s = ls();
-      try { if (s) s.setItem(PREFIX + k, JSON.stringify(v)); } catch (e) { /* memory only */ }
+      try { if (s) { s.setItem(PREFIX + k, JSON.stringify(v)); return true; } } catch (e) { /* memory only */ }
+      return false;
     },
     del(k) {
       delete mem[k];

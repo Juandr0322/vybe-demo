@@ -204,8 +204,10 @@ test('sample xlsx and csv give the same product; files match the generator; embe
   assert.equal(fromCsv.errors.length + fromCsv.warnings.length, 0);
   assert.equal(p.name, 'Field Chino'); assert.equal(p.sub, 'chinos'); assert.equal(p.colorName, 'khaki'); assert.equal(p.brand, 'Northline Denim'); assert.equal(p.price, 88);
   assert.deepEqual(p.sizes, ['28', '30', '32', '34', '36', '38']);
-  assert.deepEqual(p.chart['28'].waist, [27.5, 28.5]);
-  assert.deepEqual(p.chart['38'].hip, [45.5, 46.5]);
+  // Garment half waist 16 1/2 at 32 -> 33 - 3 in ease = 30 body; half hip 21 1/4 -> 42.5 - 3 = 39.5; graded 1 in (half) per size.
+  assert.deepEqual(p.chart['32'], { waist: [29.5, 30.5], hip: [39, 40], inseam: 31 });
+  assert.deepEqual(p.chart['28'].waist, [25.5, 26.5]);
+  assert.deepEqual(p.chart['38'].hip, [45, 46]);
   assert.deepEqual(fromCsv.techpack.ignored.map((x) => x.desc), ['1/2 thigh 1in below crotch', 'Leg opening']);
   assert.deepEqual(fromCsv.techpack.graded, ['28', '30', '34', '36', '38']);
   assert.ok(C.validStored(p));

@@ -130,6 +130,10 @@
 .vy-cf-presets .vy-btn { padding: 0 14px; font-size: 13.5px; }
 
 /* Size grid: scrolls sideways in its own box, the size column stays put */
+.vy-cf-gridwrap { position: relative; max-width: 100%; }
+.vy-cf-gridwrap.more::after { content: ''; position: absolute; top: 1px; right: 1px; bottom: 1px; width: 32px; border-radius: 0 13px 13px 0; pointer-events: none;
+  background: linear-gradient(to right, transparent, var(--vy-card) 85%); }
+.vy-cf-swipe { margin: -4px 0 0 !important; color: var(--vy-muted); text-align: right; }
 .vy-cf-grid { max-width: 100%; overflow-x: auto; border: 1px solid var(--vy-line); border-radius: 14px; -webkit-overflow-scrolling: touch; }
 .vy-cf-grid table { border-collapse: separate; border-spacing: 0; width: 100%; }
 .vy-cf-grid th, .vy-cf-grid td { padding: 6px; border-bottom: 1px solid var(--vy-line); vertical-align: top; text-align: left; background: var(--vy-card); }
