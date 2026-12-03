@@ -622,11 +622,19 @@
     return out;
   }
 
+  // Parse + map. A tech pack's measurement page (js/techpack.js, if loaded) becomes a long table with its own mapping,
+  // and techpack holds its preview data; anything else is a regular chart.
+  function prepareTable(text) {
+    const table = parseDelimited(text);
+    const tp = Vy.techpack && table.header.length ? Vy.techpack.detect([table.header].concat(table.rows)) : null;
+    if (tp) return { table: tp.table, mapping: tp.mapping, techpack: tp.info };
+    return { table, mapping: autoMap(table.header), techpack: null };
+  }
+
   // Parse + map + build in one step.
   function importText(text, options) {
-    const table = parseDelimited(text);
-    const mapping = autoMap(table.header);
-    return Object.assign({ table, mapping }, buildProducts(table, mapping, options));
+    const t = prepareTable(text);
+    return Object.assign(t, buildProducts(t.table, t.mapping, options));
   }
 
   /* ---------- manual entry (the "Add product by hand" form) ---------- */
@@ -858,6 +866,8 @@
   const SAMPLES = {
     clean: "Product,Handle,Category,Size,Chest (in),Waist (in),Hips (in),Inseam (in),Material,Content,Fit,Color,Price,Description,Rise (in),Sleeve (in),Body length (in)\nSlim Taper Jean,slim-taper-jean,Jeans,26,,25.5-26.5,34-35.5,30,denim,98% cotton 2% elastane,slim,indigo,98,\"Slim through the hip and thigh, tapered to the ankle. Stretch denim.\",9.5,,\nSlim Taper Jean,slim-taper-jean,Jeans,28,,27.5-28.5,35.5-37.5,30,denim,98% cotton 2% elastane,slim,indigo,98,,9.75,,\nSlim Taper Jean,slim-taper-jean,Jeans,30,,29.5-30.5,37.5-39.5,31,denim,98% cotton 2% elastane,slim,indigo,98,,10,,\nSlim Taper Jean,slim-taper-jean,Jeans,32,,31.5-32.5,39.5-41.5,31,denim,98% cotton 2% elastane,slim,indigo,98,,10.25,,\nSlim Taper Jean,slim-taper-jean,Jeans,34,,33.5-34.5,41.5-43.5,32,denim,98% cotton 2% elastane,slim,indigo,98,,10.5,,\nSlim Taper Jean,slim-taper-jean,Jeans,36,,35.5-36.5,43.5-45.5,32,denim,98% cotton 2% elastane,slim,indigo,98,,10.75,,\nRelaxed Carpenter Jean,relaxed-carpenter-jean,Jeans,26,,25-27,35-37,30,denim,100% cotton,relaxed,light blue,108,\"Roomy through the seat and leg, with a hammer loop. Rigid cotton denim.\",,,\nRelaxed Carpenter Jean,relaxed-carpenter-jean,Jeans,28,,27-29,37-39,30,denim,100% cotton,relaxed,light blue,108,,,,\nRelaxed Carpenter Jean,relaxed-carpenter-jean,Jeans,30,,29-31,39-41,31,denim,100% cotton,relaxed,light blue,108,,,,\nRelaxed Carpenter Jean,relaxed-carpenter-jean,Jeans,32,,31-33,41-43,31,denim,100% cotton,relaxed,light blue,108,,,,\nRelaxed Carpenter Jean,relaxed-carpenter-jean,Jeans,34,,33-35,43-45,32,denim,100% cotton,relaxed,light blue,108,,,,\nRelaxed Carpenter Jean,relaxed-carpenter-jean,Jeans,36,,35-37,45-47,32,denim,100% cotton,relaxed,light blue,108,,,,\nClassic Denim Jacket,classic-denim-jacket,Denim jacket,XS,32-34,26-28,,,denim,100% cotton,regular,denim,138,\"The trucker jacket: chest pockets, button front, sits at the hip.\",,,\nClassic Denim Jacket,classic-denim-jacket,Denim jacket,S,34-36,28-30,,,denim,100% cotton,regular,denim,138,,,,\nClassic Denim Jacket,classic-denim-jacket,Denim jacket,M,36-39,30-33,,,denim,100% cotton,regular,denim,138,,,,\nClassic Denim Jacket,classic-denim-jacket,Denim jacket,L,39-42,33-36,,,denim,100% cotton,regular,denim,138,,,,\nClassic Denim Jacket,classic-denim-jacket,Denim jacket,XL,42-45,36-39,,,denim,100% cotton,regular,denim,138,,,,\nEveryday Pocket Tee,everyday-pocket-tee,T-shirt,XS,31-33,25-27,,,cotton,100% cotton,regular,white,32,\"Midweight jersey with a chest pocket.\",,8,27\nEveryday Pocket Tee,everyday-pocket-tee,T-shirt,S,33-35.5,27-29.5,,,cotton,100% cotton,regular,white,32,,,8.25,28\nEveryday Pocket Tee,everyday-pocket-tee,T-shirt,M,35.5-38.5,29.5-32.5,,,cotton,100% cotton,regular,white,32,,,8.5,29\nEveryday Pocket Tee,everyday-pocket-tee,T-shirt,L,38.5-41.5,32.5-35.5,,,cotton,100% cotton,regular,white,32,,,8.75,30\nEveryday Pocket Tee,everyday-pocket-tee,T-shirt,XL,41.5-44.5,35.5-38.5,,,cotton,100% cotton,regular,white,32,,,9,31\nOxford Button-Up Shirt,oxford-button-up,Button-up shirt,XS,31.5-33.5,25.5-27.5,,,cotton,100% cotton,regular,light blue,78,\"Washed oxford cloth with a button-down collar.\",,,\nOxford Button-Up Shirt,oxford-button-up,Button-up shirt,S,33.5-35.5,27.5-29.5,,,cotton,100% cotton,regular,light blue,78,,,,\nOxford Button-Up Shirt,oxford-button-up,Button-up shirt,M,35.5-38,29.5-32,,,cotton,100% cotton,regular,light blue,78,,,,\nOxford Button-Up Shirt,oxford-button-up,Button-up shirt,L,38-41,32-35,,,cotton,100% cotton,regular,light blue,78,,,,\nOxford Button-Up Shirt,oxford-button-up,Button-up shirt,XL,41-44,35-38,,,cotton,100% cotton,regular,light blue,78,,,,\nMerino Crew Sweater,merino-crew-sweater,Sweater,XS,31-33,25-27,,,knit,100% merino wool,regular,cream,94,\"Fine-gauge merino with ribbed cuffs and hem.\",,24,25.5\nMerino Crew Sweater,merino-crew-sweater,Sweater,S,33-35,27-29,,,knit,100% merino wool,regular,cream,94,,,24.5,26.5\nMerino Crew Sweater,merino-crew-sweater,Sweater,M,35-38,29-32,,,knit,100% merino wool,regular,cream,94,,,25,27.5\nMerino Crew Sweater,merino-crew-sweater,Sweater,L,38-41,32-35,,,knit,100% merino wool,regular,cream,94,,,25.5,28.5\nMerino Crew Sweater,merino-crew-sweater,Sweater,XL,41-44,35-38,,,knit,100% merino wool,regular,cream,94,,,26,29.5\nChambray Shirt Dress,chambray-shirt-dress,Shirt dress,XS,31-32.5,24-25.5,34-35.5,,cotton,100% cotton,regular,navy,118,\"Button-front chambray with a tie belt. Falls to the knee.\",,,\nChambray Shirt Dress,chambray-shirt-dress,Shirt dress,S,32.5-34.5,25.5-27.5,35.5-37.5,,cotton,100% cotton,regular,navy,118,,,,\nChambray Shirt Dress,chambray-shirt-dress,Shirt dress,M,34.5-36.5,27.5-29.5,37.5-39.5,,cotton,100% cotton,regular,navy,118,,,,\nChambray Shirt Dress,chambray-shirt-dress,Shirt dress,L,36.5-38.5,29.5-31.5,39.5-41.5,,cotton,100% cotton,regular,navy,118,,,,\nChambray Shirt Dress,chambray-shirt-dress,Shirt dress,XL,38.5-40.5,31.5-33.5,41.5-43.5,,cotton,100% cotton,regular,navy,118,,,,\nChino Short,chino-short,Chino shorts,28,,27.5-28.5,35-37,,cotton,97% cotton 3% elastane,regular,khaki,58,\"A 7-inch chino short in stretch twill.\",,,\nChino Short,chino-short,Chino shorts,30,,29.5-30.5,37-39,,cotton,97% cotton 3% elastane,regular,khaki,58,,,,\nChino Short,chino-short,Chino shorts,32,,31.5-32.5,39-41,,cotton,97% cotton 3% elastane,regular,khaki,58,,,,\nChino Short,chino-short,Chino shorts,34,,33.5-34.5,41-43,,cotton,97% cotton 3% elastane,regular,khaki,58,,,,\nChino Short,chino-short,Chino shorts,36,,35.5-36.5,43-45,,cotton,97% cotton 3% elastane,regular,khaki,58,,,,\n",
     messy: "# Northline Denim factory sheet. Body measurements in cm. The Camp Shirt was measured FLAT across the garment (see the Measured column), so Vybe doubles it and takes off the fit ease.\nProduct name,Type,Size,Bust,Waist,Hips (cm),Inside leg,Fabric,Composition,Fit type,Colour,Price,Measured\nWide Leg Trouser,Pants,26,,68-72,92-96,80,wool,\"70% wool, 30% polyester\",relaxed,charcoal,$118.00,body\nWide Leg Trouser,Pants,28,,72/76,96 – 100,80,wool,\"70% wool, 30% polyester\",relaxed,charcoal,$118.00,body\nWide Leg Trouser,Pants,30,,76-80,100 – 104,81,wool,\"70% wool, 30% polyester\",relaxed,charcoal,$118.00,body\nWide Leg Trouser,Pants,32,,80 – 84,104/108,81,wool,\"70% wool, 30% polyester\",relaxed,charcoal,$118.00,body\nWide Leg Trouser,Pants,34,,84/88,108 to 112,82,wool,\"70% wool, 30% polyester\",relaxed,charcoal,$118.00,body\nWide Leg Trouser,Pants,36,,9O-92,112 to 116,82,wool,\"70% wool, 30% polyester\",relaxed,charcoal,$118.00,body\nRibbed Knit Polo,polo shirt,XS,80 to 84,64—68,,,knit,\"95% cotton, 5% elastane\",slim,olive,$64.00,body\nRibbed Knit Polo,polo shirt,S,84 to 90,68—74,,,knit,\"95% cotton, 5% elastane\",slim,olive,$64.00,body\nRibbed Knit Polo,polo shirt,M,90 to 96,74—80,,,knit,\"95% cotton, 5% elastane\",slim,olive,$64.00,body\nRibbed Knit Polo,polo shirt,L,96 to 102,80—86,,,knit,\"95% cotton, 5% elastane\",slim,olive,$64.00,body\nRibbed Knit Polo,polo shirt,XL,102 to 108,86—92,,,knit,\"95% cotton, 5% elastane\",slim,olive,$64.00,body\nWaxed Field Coat,Coat,S,92,,,,cotton,100% waxed cotton,regular,khaki,$210.00,body\nWaxed Field Coat,Coat,M,98,,,,cotton,100% waxed cotton,regular,khaki,$210.00,body\nWaxed Field Coat,Coat,L,104,,,,cotton,100% waxed cotton,regular,khaki,$210.00,body\nWaxed Field Coat,Coat,XL,110,,,,cotton,100% waxed cotton,regular,khaki,$210.00,body\nLinen Camp Shirt,shirt,S,48-51,,,,linen,100% linen,regular,cream,$72.00,flat (garment)\nLinen Camp Shirt,shirt,M,51-54,,,,linen,100% linen,regular,cream,$72.00,flat (garment)\nLinen Camp Shirt,shirt,L,54-57,,,,linen,100% linen,regular,cream,$72.00,flat (garment)\nLinen Camp Shirt,shirt,XL,57-60,,,,linen,100% linen,regular,cream,$72.00,flat (garment)\n",
+    techpack: "Style no,NL-2041\nStyle name,Field Chino\nBrand,Northline Denim\nSeason,FW26\nCategory,Chinos\nFabric,Stretch cotton twill\nComposition,98% cotton 2% elastane\nColour,Khaki\nFit,Regular\nRetail price,$88\nBase size,32\nUnits,All measurements in inches\n\nCode,Point of measure,Tol (+/-),Grade (+/- per size),28,30,32 base,34,36,38\nA,1/2 waist relaxed,1/2,1,,,17 1/2,,,\nB,1/2 hip 3in below waist,1/2,1,,,21 1/2,,,\nC,Front rise,1/4,1/4,,,10 1/2,,,\nD,Inseam,1/2,0,,,32,,,\nE,1/2 thigh 1in below crotch,1/4,1/2,,,12 3/4,,,\nF,Leg opening,1/4,1/4,,,7 1/2,,,\n\nComments,\"Measure garment flat, relaxed. Grade rules apply per size step.\"\n",
+    techpackXlsx: "UEsDBBQAAAAAAAAAAABVhN9suAMAALgDAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbDw/eG1sIHZlcnNpb249IjEuMCIgZW5jb2Rpbmc9IlVURi04IiBzdGFuZGFsb25lPSJ5ZXMiPz4KPFR5cGVzIHhtbG5zPSJodHRwOi8vc2NoZW1hcy5vcGVueG1sZm9ybWF0cy5vcmcvcGFja2FnZS8yMDA2L2NvbnRlbnQtdHlwZXMiPjxEZWZhdWx0IEV4dGVuc2lvbj0icmVscyIgQ29udGVudFR5cGU9ImFwcGxpY2F0aW9uL3ZuZC5vcGVueG1sZm9ybWF0cy1wYWNrYWdlLnJlbGF0aW9uc2hpcHMreG1sIi8+PERlZmF1bHQgRXh0ZW5zaW9uPSJ4bWwiIENvbnRlbnRUeXBlPSJhcHBsaWNhdGlvbi94bWwiLz48T3ZlcnJpZGUgUGFydE5hbWU9Ii94bC93b3JrYm9vay54bWwiIENvbnRlbnRUeXBlPSJhcHBsaWNhdGlvbi92bmQub3BlbnhtbGZvcm1hdHMtb2ZmaWNlZG9jdW1lbnQuc3ByZWFkc2hlZXRtbC5zaGVldC5tYWluK3htbCIvPjxPdmVycmlkZSBQYXJ0TmFtZT0iL3hsL3dvcmtzaGVldHMvc2hlZXQxLnhtbCIgQ29udGVudFR5cGU9ImFwcGxpY2F0aW9uL3ZuZC5vcGVueG1sZm9ybWF0cy1vZmZpY2Vkb2N1bWVudC5zcHJlYWRzaGVldG1sLndvcmtzaGVldCt4bWwiLz48T3ZlcnJpZGUgUGFydE5hbWU9Ii94bC93b3Jrc2hlZXRzL3NoZWV0Mi54bWwiIENvbnRlbnRUeXBlPSJhcHBsaWNhdGlvbi92bmQub3BlbnhtbGZvcm1hdHMtb2ZmaWNlZG9jdW1lbnQuc3ByZWFkc2hlZXRtbC53b3Jrc2hlZXQreG1sIi8+PE92ZXJyaWRlIFBhcnROYW1lPSIveGwvc2hhcmVkU3RyaW5ncy54bWwiIENvbnRlbnRUeXBlPSJhcHBsaWNhdGlvbi92bmQub3BlbnhtbGZvcm1hdHMtb2ZmaWNlZG9jdW1lbnQuc3ByZWFkc2hlZXRtbC5zaGFyZWRTdHJpbmdzK3htbCIvPjxPdmVycmlkZSBQYXJ0TmFtZT0iL3hsL3N0eWxlcy54bWwiIENvbnRlbnRUeXBlPSJhcHBsaWNhdGlvbi92bmQub3BlbnhtbGZvcm1hdHMtb2ZmaWNlZG9jdW1lbnQuc3ByZWFkc2hlZXRtbC5zdHlsZXMreG1sIi8+PC9UeXBlcz5QSwMEFAAAAAAAAAAAAAZZx4IoAQAAKAEAAAsAAABfcmVscy8ucmVsczw/eG1sIHZlcnNpb249IjEuMCIgZW5jb2Rpbmc9IlVURi04IiBzdGFuZGFsb25lPSJ5ZXMiPz4KPFJlbGF0aW9uc2hpcHMgeG1sbnM9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9wYWNrYWdlLzIwMDYvcmVsYXRpb25zaGlwcyI+PFJlbGF0aW9uc2hpcCBJZD0icklkMSIgVHlwZT0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL29mZmljZURvY3VtZW50LzIwMDYvcmVsYXRpb25zaGlwcy9vZmZpY2VEb2N1bWVudCIgVGFyZ2V0PSJ4bC93b3JrYm9vay54bWwiLz48L1JlbGF0aW9uc2hpcHM+UEsDBBQAAAAAAAAAAABypfBVRQEAAEUBAAAPAAAAeGwvd29ya2Jvb2sueG1sPD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9InllcyI/Pgo8d29ya2Jvb2sgeG1sbnM9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9zcHJlYWRzaGVldG1sLzIwMDYvbWFpbiIgeG1sbnM6cj0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL29mZmljZURvY3VtZW50LzIwMDYvcmVsYXRpb25zaGlwcyI+PHNoZWV0cz48c2hlZXQgbmFtZT0iQk9NIiBzaGVldElkPSIxIiByOmlkPSJySWQxIi8+PHNoZWV0IG5hbWU9IlNwZWMiIHNoZWV0SWQ9IjIiIHI6aWQ9InJJZDIiLz48L3NoZWV0cz48L3dvcmtib29rPlBLAwQUAAAAAAAAAAAAze+sGMICAADCAgAAGgAAAHhsL19yZWxzL3dvcmtib29rLnhtbC5yZWxzPD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9InllcyI/Pgo8UmVsYXRpb25zaGlwcyB4bWxucz0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL3BhY2thZ2UvMjAwNi9yZWxhdGlvbnNoaXBzIj48UmVsYXRpb25zaGlwIElkPSJySWQxIiBUeXBlPSJodHRwOi8vc2NoZW1hcy5vcGVueG1sZm9ybWF0cy5vcmcvb2ZmaWNlRG9jdW1lbnQvMjAwNi9yZWxhdGlvbnNoaXBzL3dvcmtzaGVldCIgVGFyZ2V0PSJ3b3Jrc2hlZXRzL3NoZWV0MS54bWwiLz48UmVsYXRpb25zaGlwIElkPSJySWQyIiBUeXBlPSJodHRwOi8vc2NoZW1hcy5vcGVueG1sZm9ybWF0cy5vcmcvb2ZmaWNlRG9jdW1lbnQvMjAwNi9yZWxhdGlvbnNoaXBzL3dvcmtzaGVldCIgVGFyZ2V0PSJ3b3Jrc2hlZXRzL3NoZWV0Mi54bWwiLz48UmVsYXRpb25zaGlwIElkPSJySWQzIiBUeXBlPSJodHRwOi8vc2NoZW1hcy5vcGVueG1sZm9ybWF0cy5vcmcvb2ZmaWNlRG9jdW1lbnQvMjAwNi9yZWxhdGlvbnNoaXBzL3N0eWxlcyIgVGFyZ2V0PSJzdHlsZXMueG1sIi8+PFJlbGF0aW9uc2hpcCBJZD0icklkNCIgVHlwZT0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL29mZmljZURvY3VtZW50LzIwMDYvcmVsYXRpb25zaGlwcy9zaGFyZWRTdHJpbmdzIiBUYXJnZXQ9InNoYXJlZFN0cmluZ3MueG1sIi8+PC9SZWxhdGlvbnNoaXBzPlBLAwQUAAAAAAAAAAAA/N08/gACAAAAAgAADQAAAHhsL3N0eWxlcy54bWw8P3htbCB2ZXJzaW9uPSIxLjAiIGVuY29kaW5nPSJVVEYtOCIgc3RhbmRhbG9uZT0ieWVzIj8+CjxzdHlsZVNoZWV0IHhtbG5zPSJodHRwOi8vc2NoZW1hcy5vcGVueG1sZm9ybWF0cy5vcmcvc3ByZWFkc2hlZXRtbC8yMDA2L21haW4iPjxmb250cyBjb3VudD0iMSI+PGZvbnQ+PHN6IHZhbD0iMTEiLz48bmFtZSB2YWw9IkNhbGlicmkiLz48L2ZvbnQ+PC9mb250cz48ZmlsbHMgY291bnQ9IjEiPjxmaWxsPjxwYXR0ZXJuRmlsbCBwYXR0ZXJuVHlwZT0ibm9uZSIvPjwvZmlsbD48L2ZpbGxzPjxib3JkZXJzIGNvdW50PSIxIj48Ym9yZGVyLz48L2JvcmRlcnM+PGNlbGxTdHlsZVhmcyBjb3VudD0iMSI+PHhmIG51bUZtdElkPSIwIiBmb250SWQ9IjAiIGZpbGxJZD0iMCIgYm9yZGVySWQ9IjAiLz48L2NlbGxTdHlsZVhmcz48Y2VsbFhmcyBjb3VudD0iMSI+PHhmIG51bUZtdElkPSIwIiBmb250SWQ9IjAiIGZpbGxJZD0iMCIgYm9yZGVySWQ9IjAiIHhmSWQ9IjAiLz48L2NlbGxYZnM+PC9zdHlsZVNoZWV0PlBLAwQUAAAAAAAAAAAAaPQZOP4MAAD+DAAAFAAAAHhsL3NoYXJlZFN0cmluZ3MueG1sPD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9InllcyI/Pgo8c3N0IHhtbG5zPSJodHRwOi8vc2NoZW1hcy5vcGVueG1sZm9ybWF0cy5vcmcvc3ByZWFkc2hlZXRtbC8yMDA2L21haW4iIGNvdW50PSI2OCIgdW5pcXVlQ291bnQ9IjY4Ij48c2k+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+SXRlbTwvdD48L3NpPjxzaT48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5EZXNjcmlwdGlvbjwvdD48L3NpPjxzaT48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5TdXBwbGllcjwvdD48L3NpPjxzaT48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5RdHk8L3Q+PC9zaT48c2k+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+U2hlbGwgZmFicmljPC90Pjwvc2k+PHNpPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPlN0cmV0Y2ggY290dG9uIHR3aWxsLCA5OCUgY290dG9uIDIlIGVsYXN0YW5lPC90Pjwvc2k+PHNpPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPk1pbGwgMTI8L3Q+PC9zaT48c2k+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+MS40IG08L3Q+PC9zaT48c2k+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+QnV0dG9uPC90Pjwvc2k+PHNpPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPjIwTCBzaGFuaywgYW50aXF1ZSBicmFzczwvdD48L3NpPjxzaT48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5UcmltcyBDbzwvdD48L3NpPjxzaT48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5aaXBwZXI8L3Q+PC9zaT48c2k+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+Tm8uIDQgYnJhc3MgZmx5IHppcDwvdD48L3NpPjxzaT48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5MYWJlbDwvdD48L3NpPjxzaT48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5Xb3ZlbiBtYWluIGxhYmVsPC90Pjwvc2k+PHNpPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPkxhYmVscyBMdGQ8L3Q+PC9zaT48c2k+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+U3R5bGUgbm88L3Q+PC9zaT48c2k+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+TkwtMjA0MTwvdD48L3NpPjxzaT48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5TdHlsZSBuYW1lPC90Pjwvc2k+PHNpPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPkZpZWxkIENoaW5vPC90Pjwvc2k+PHNpPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPkJyYW5kPC90Pjwvc2k+PHNpPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPk5vcnRobGluZSBEZW5pbTwvdD48L3NpPjxzaT48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5TZWFzb248L3Q+PC9zaT48c2k+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+RlcyNjwvdD48L3NpPjxzaT48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5DYXRlZ29yeTwvdD48L3NpPjxzaT48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5DaGlub3M8L3Q+PC9zaT48c2k+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+RmFicmljPC90Pjwvc2k+PHNpPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPlN0cmV0Y2ggY290dG9uIHR3aWxsPC90Pjwvc2k+PHNpPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPkNvbXBvc2l0aW9uPC90Pjwvc2k+PHNpPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPjk4JSBjb3R0b24gMiUgZWxhc3RhbmU8L3Q+PC9zaT48c2k+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+Q29sb3VyPC90Pjwvc2k+PHNpPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPktoYWtpPC90Pjwvc2k+PHNpPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPkZpdDwvdD48L3NpPjxzaT48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5SZWd1bGFyPC90Pjwvc2k+PHNpPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPlJldGFpbCBwcmljZTwvdD48L3NpPjxzaT48dCB4bWw6c3BhY2U9InByZXNlcnZlIj4kODg8L3Q+PC9zaT48c2k+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+QmFzZSBzaXplPC90Pjwvc2k+PHNpPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPjMyPC90Pjwvc2k+PHNpPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPlVuaXRzPC90Pjwvc2k+PHNpPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPkFsbCBtZWFzdXJlbWVudHMgaW4gaW5jaGVzPC90Pjwvc2k+PHNpPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPkNvZGU8L3Q+PC9zaT48c2k+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+UG9pbnQgb2YgbWVhc3VyZTwvdD48L3NpPjxzaT48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5Ub2wgKCsvLSk8L3Q+PC9zaT48c2k+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+R3JhZGUgKCsvLSBwZXIgc2l6ZSk8L3Q+PC9zaT48c2k+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+Mjg8L3Q+PC9zaT48c2k+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+MzA8L3Q+PC9zaT48c2k+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+MzIgYmFzZTwvdD48L3NpPjxzaT48dCB4bWw6c3BhY2U9InByZXNlcnZlIj4zNDwvdD48L3NpPjxzaT48dCB4bWw6c3BhY2U9InByZXNlcnZlIj4zNjwvdD48L3NpPjxzaT48dCB4bWw6c3BhY2U9InByZXNlcnZlIj4zODwvdD48L3NpPjxzaT48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5BPC90Pjwvc2k+PHNpPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPjEvMiB3YWlzdCByZWxheGVkPC90Pjwvc2k+PHNpPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPjEvMjwvdD48L3NpPjxzaT48dCB4bWw6c3BhY2U9InByZXNlcnZlIj4xPC90Pjwvc2k+PHNpPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPkI8L3Q+PC9zaT48c2k+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+MS8yIGhpcCAzaW4gYmVsb3cgd2Fpc3Q8L3Q+PC9zaT48c2k+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+QzwvdD48L3NpPjxzaT48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5Gcm9udCByaXNlPC90Pjwvc2k+PHNpPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPjEvNDwvdD48L3NpPjxzaT48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5EPC90Pjwvc2k+PHNpPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPkluc2VhbTwvdD48L3NpPjxzaT48dCB4bWw6c3BhY2U9InByZXNlcnZlIj4wPC90Pjwvc2k+PHNpPjx0IHhtbDpzcGFjZT0icHJlc2VydmUiPkU8L3Q+PC9zaT48c2k+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+MS8yIHRoaWdoIDFpbiBiZWxvdyBjcm90Y2g8L3Q+PC9zaT48c2k+PHQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+RjwvdD48L3NpPjxzaT48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5MZWcgb3BlbmluZzwvdD48L3NpPjxzaT48dCB4bWw6c3BhY2U9InByZXNlcnZlIj5Db21tZW50czwvdD48L3NpPjxzaT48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IkI5IiB0PSJzIj48dj4zMzwvdj48L2M+PC9yb3c+PHJvdyByPSIxMCI+PGMgcj0iQTEwIiB0PSJzIj48dj4zNDwvdj48L2M+PGMgcj0iQjEwIiB0PSJzIj48dj4zNTwvdj48L2M+PC9yb3c+PHJvdyByPSIxMSI+PGMgcj0iQTExIiB0PSJzIj48dj4zNjwvdj48L2M+PGMgcj0iQjExIiB0PSJzIj48dj4zNzwvdj48L2M+PC9yb3c+PHJvdyByPSIxMiI+PGMgcj0iQTEyIiB0PSJzIj48dj4zODwvdj48L2M+PGMgcj0iQjEyIiB0PSJzIj48dj4zOTwvdj48L2M+PC9yb3c+PHJvdyByPSIxMyI+PC9yb3c+PHJvdyByPSIxNCI+PGMgcj0iQTE0IiB0PSJzIj48dj40MDwvdj48L2M+PGMgcj0iQjE0IiB0PSJzIj48dj40MTwvdj48L2M+PGMgcj0iQzE0IiB0PSJzIj48dj40Mjwvdj48L2M+PGMgcj0iRDE0IiB0PSJzIj48dj40Mzwvdj48L2M+PGMgcj0iRTE0IiB0PSJzIj48dj40NDwvdj48L2M+PGMgcj0iRjE0IiB0PSJzIj48dj40NTwvdj48L2M+PGMgcj0iRzE0IiB0PSJzIj48dj40Njwvdj48L2M+PGMgcj0iSDE0IiB0PSJzIj48dj40Nzwvdj48L2M+PGMgcj0iSTE0IiB0PSJzIj48dj40ODwvdj48L2M+PGMgcj0iSjE0IiB0PSJzIj48dj40OTwvdj48L2M+PC9yb3c+PHJvdyByPSIxNSI+PGMgcj0iQTE1IiB0PSJzIj48dj41MDwvdj48L2M+PGMgcj0iQjE1IiB0PSJzIj48dj41MTwvdj48L2M+PGMgcj0iQzE1IiB0PSJzIj48dj41Mjwvdj48L2M+PGMgcj0iRDE1IiB0PSJzIj48dj41Mzwvdj48L2M+PGMgcj0iRzE1Ij48dj4xNy41PC92PjwvYz48L3Jvdz48cm93IHI9IjE2Ij48YyByPSJBMTYiIHQ9InMiPjx2PjU0PC92PjwvYz48YyByPSJCMTYiIHQ9InMiPjx2PjU1PC92PjwvYz48YyByPSJDMTYiIHQ9InMiPjx2PjUyPC92PjwvYz48YyByPSJEMTYiIHQ9InMiPjx2PjUzPC92PjwvYz48YyByPSJHMTYiPjx2PjIxLjU8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iMTciPjxjIHI9IkExNyIgdD0icyI+PHY+NTY8L3Y+PC9jPjxjIHI9IkIxNyIgdD0icyI+PHY+NTc8L3Y+PC9jPjxjIHI9IkMxNyIgdD0icyI+PHY+NTg8L3Y+PC9jPjxjIHI9IkQxNyIgdD0icyI+PHY+NTg8L3Y+PC9jPjxjIHI9IkcxNyI+PHY+MTAuNTwvdj48L2M+PC9yb3c+PHJvdyByPSIxOCI+PGMgcj0iQTE4IiB0PSJzIj48dj41OTwvdj48L2M+PGMgcj0iQjE4IiB0PSJzIj48dj42MDwvdj48L2M+PGMgcj0iQzE4IiB0PSJzIj48dj41Mjwvdj48L2M+PGMgcj0iRDE4IiB0PSJzIj48dj42MTwvdj48L2M+PGMgcj0iRzE4Ij48dj4zMjwvdj48L2M+PC9yb3c+PHJvdyByPSIxOSI+PGMgcj0iQTE5IiB0PSJzIj48dj42Mjwvdj48L2M+PGMgcj0iQjE5IiB0PSJzIj48dj42Mzwvdj48L2M+PGMgcj0iQzE5IiB0PSJzIj48dj41ODwvdj48L2M+PGMgcj0iRDE5IiB0PSJzIj48dj41Mjwvdj48L2M+PGMgcj0iRzE5Ij48dj4xMi43NTwvdj48L2M+PC9yb3c+PHJvdyByPSIyMCI+PGMgcj0iQTIwIiB0PSJzIj48dj42NDwvdj48L2M+PGMgcj0iQjIwIiB0PSJzIj48dj42NTwvdj48L2M+PGMgcj0iQzIwIiB0PSJzIj48dj41ODwvdj48L2M+PGMgcj0iRDIwIiB0PSJzIj48dj41ODwvdj48L2M+PGMgcj0iRzIwIj48dj43LjU8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iMjEiPjwvcm93Pjxyb3cgcj0iMjIiPjxjIHI9IkEyMiIgdD0icyI+PHY+NjY8L3Y+PC9jPjxjIHI9IkIyMiIgdD0icyI+PHY+Njc8L3Y+PC9jPjwvcm93Pjwvc2hlZXREYXRhPjwvd29ya3NoZWV0PlBLAQIUABQAAAAAAAAAAABVhN9suAMAALgDAAATAAAAAAAAAAAAAAAAAAAAAABbQ29udGVudF9UeXBlc10ueG1sUEsBAhQAFAAAAAAAAAAAAAZZx4IoAQAAKAEAAAsAAAAAAAAAAAAAAAAA6QMAAF9yZWxzLy5yZWxzUEsBAhQAFAAAAAAAAAAAAHKl8FVFAQAARQEAAA8AAAAAAAAAAAAAAAAAOgUAAHhsL3dvcmtib29rLnhtbFBLAQIUABQAAAAAAAAAAADN76wYwgIAAMICAAAaAAAAAAAAAAAAAAAAAKwGAAB4bC9fcmVscy93b3JrYm9vay54bWwucmVsc1BLAQIUABQAAAAAAAAAAAD83Tz+AAIAAAACAAANAAAAAAAAAAAAAAAAAKYJAAB4bC9zdHlsZXMueG1sUEsBAhQAFAAAAAAAAAAAAGj0GTj+DAAA/gwAABQAAAAAAAAAAAAAAAAA0QsAAHhsL3NoYXJlZFN0cmluZ3MueG1sUEsBAhQAFAAAAAAAAAAAAM0Ptk8iAwAAIgMAABgAAAAAAAAAAAAAAAAAARkAAHhsL3dvcmtzaGVldHMvc2hlZXQxLnhtbFBLAQIUABQAAAAAAAAAAAAjYqTTuwkAALsJAAAYAAAAAAAAAAAAAAAAAFkcAAB4bC93b3Jrc2hlZXRzL3NoZWV0Mi54bWxQSwUGAAAAAAgACAAIAgAASiYAAAAA",
   };
   /*@@SAMPLES_END@@*/
 
@@ -869,7 +879,8 @@
     const rows = (sheet && sheet.rows) || [];
     let hits = 0;
     rows.slice(0, 15).forEach((r) => { hits = Math.max(hits, autoMap(r).filter((m) => ALL_DIMS.includes(m.field)).length); });
-    return (X && X.scoreSheet ? X.scoreSheet(rows, sheet.name) : 0) + hits;
+    const pom = Vy.techpack ? Vy.techpack.pomHits(rows) : 0; // points of measure down the first column: a tech pack's spec page
+    return (X && X.scoreSheet ? X.scoreSheet(rows, sheet.name) : 0) + hits + pom;
   }
   function pickSheetIndex(sheets) {
     let best = 0, top = -1;
@@ -899,7 +910,7 @@
 
   const catalog = (Vy.catalog = {
     parseDelimited, autoMap, headerKey, parseRange, guessUnit, mapSub, mapColor, mapMaterial, mapFit, orderSizes,
-    buildProducts, importText, exportCSV, TEMPLATE_CSV, sheetsCsvUrl, mergeImported, validStored, slugify,
+    buildProducts, importText, prepareTable, exportCSV, TEMPLATE_CSV, sheetsCsvUrl, mergeImported, validStored, slugify,
     FIELDS, FIT_EASE_IN, PLAUSIBLE, SUB_CAT, SAMPLES,
     // manual entry
     nearestColorName, formDims, newEntry, formToTable, checkEntry, productToEntry, convertEntryUnits, applyPreset, upsertProduct, manualProduct,
@@ -946,7 +957,7 @@
 
   /* ---------- import sheet state ---------- */
   let ui = null; // {step: 1|'pick'|2, text, source, table, mapping, flat, result, msg, busy, file, sheets, pick}
-  const newUi = () => ({ step: 1, text: '', source: '', table: null, mapping: null, flat: false, result: null, msg: '', busy: false, paste: '', url: '', file: '', sheets: null, pick: 0, suggested: 0 });
+  const newUi = () => ({ step: 1, text: '', source: '', table: null, mapping: null, flat: false, result: null, msg: '', busy: false, paste: '', url: '', file: '', sheets: null, pick: 0, suggested: 0, techpack: null });
 
   function rebuild(api) {
     if (!ui || !ui.table) return;
@@ -967,6 +978,22 @@
       ui.step = 'pick'; api.refreshSheet();
     });
   }
+  // "Try a tech pack": the embedded .xlsx (base64, stored entries, so no DecompressionStream needed) goes straight to its
+  // spec sheet; back still offers the sheet list. Without xlsx-lite, the same tech pack as CSV.
+  function loadTechpackSample(api) {
+    const name = 'techpack-example.xlsx';
+    if (!Vy.xlsx || typeof atob !== 'function' || !SAMPLES.techpackXlsx) { ui.sheets = null; loadText(api, SAMPLES.techpack, 'Tech pack sample'); return Promise.resolve(); }
+    const bin = atob(SAMPLES.techpackXlsx), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    ui.busy = true; ui.msg = ''; api.refreshSheet();
+    return readImportFile(bytes, name).then((r) => {
+      if (!ui) return;
+      ui.busy = false;
+      if (!r.sheets) { ui.sheets = null; loadText(api, SAMPLES.techpack, 'Tech pack sample'); return; }
+      ui.file = name; ui.sheets = r.sheets; ui.pick = ui.suggested = r.pick;
+      useSheet(api, r.pick);
+    });
+  }
   function useSheet(api, i) {
     const sh = ui.sheets && ui.sheets[i];
     if (!sh) return;
@@ -975,7 +1002,7 @@
   }
 
   function loadText(api, text, source) {
-    const table = parseDelimited(text);
+    const { table, mapping, techpack } = prepareTable(text);
     if (!table.header.length || !table.rows.length) {
       ui.msg = 'That file looks empty. It needs a row of column names and at least one row of sizes.';
       ui.step = 1; api.refreshSheet(); return;
@@ -983,7 +1010,7 @@
     if (/^\s*<(!doctype|html)/i.test(text)) {
       ui.msg = SHEETS_FAIL; ui.step = 1; api.refreshSheet(); return;
     }
-    ui.table = table; ui.mapping = autoMap(table.header); ui.source = source; ui.msg = ''; ui.step = 2;
+    ui.table = table; ui.mapping = mapping; ui.techpack = techpack; ui.source = source; ui.msg = ''; ui.step = 2;
     // A "Measured" column handles flat rows itself; otherwise start with the box unticked.
     ui.flat = false;
     rebuild(api);
@@ -1215,7 +1242,8 @@
         ${ui.msg ? `<p class="vy-cat-msg" role="alert">${esc(ui.msg)}</p>` : ''}
         <div class="vy-cat-samples"><p class="eyebrow">No file handy?</p>
           <div class="vy-cat-two"><button class="vy-btn" data-action="cat-sample" data-k="clean">Try the clean sample</button>
-          <button class="vy-btn" data-action="cat-sample" data-k="messy">Try the messy sample</button></div></div>
+          <button class="vy-btn" data-action="cat-sample" data-k="messy">Try the messy sample</button></div>
+          <button class="vy-btn block" data-action="cat-techpack"${ui.busy ? ' disabled' : ''}>Try a tech pack</button></div>
         <button class="vy-btn block vy-cat-ghost" data-action="close-sheet">Cancel</button>
       </div>`;
     }
@@ -1253,24 +1281,61 @@
     const list = (items, cls, max) => {
       if (!items.length) return '';
       const shown = items.slice(0, max);
-      return `<ul class="vy-cat-issues ${cls}">${shown.map((e) => `<li>${e.row ? `<b>Row ${e.row}</b> ` : ''}${esc(e.msg)}</li>`).join('')}${items.length > max ? `<li>…and ${items.length - max} more</li>` : ''}</ul>`;
+      return `<ul class="vy-cat-issues ${cls}">${shown.map((e) => `<li>${e.row ? `<b>${typeof e.row === 'string' ? esc(e.row) : 'Row ' + e.row}</b> ` : ''}${esc(e.msg)}</li>`).join('')}${items.length > max ? `<li>…and ${items.length - max} more</li>` : ''}</ul>`;
     };
     const hasMeasured = ui.mapping.some((m) => m.field === 'measured');
-    return `<div class="vy-cat-sheet">
-      <button class="vy-cat-back" data-action="cat-back">← Choose another file</button>
-      <h2 class="h2">Check the columns</h2>
+    const tp = ui.techpack;
+    // The tech pack's own flat note says the same as buildProducts' per-product one, so that one is dropped.
+    const notes = tp ? res.notes.filter((x) => !/flat measurements were doubled/.test(x.msg)) : res.notes;
+    const head = tp
+      ? `<h2 class="h2">Check the tech pack</h2>
+      <p class="vy-muted small">${esc(ui.source)} · ${ui.table.rows.length} size${ui.table.rows.length === 1 ? '' : 's'}. We read the points of measure and turned them into one row per size.</p>
+      ${techpackHTML(esc, tp)}
+      <details class="vy-cat-more"><summary>Columns we built</summary><div class="vy-cat-map">${mapRows}</div></details>`
+      : `<h2 class="h2">Check the columns</h2>
       <p class="vy-muted small">${esc(ui.source)} · ${ui.table.rows.length} row${ui.table.rows.length === 1 ? '' : 's'}. We matched the columns we recognised. Change any that are wrong.</p>
       ${ui.table.comments.length ? `<div class="vy-cat-note"><b>Note in the file:</b> ${esc(ui.table.comments.join(' '))}</div>` : ''}
       <div class="vy-cat-map">${mapRows}</div>
       <label class="vy-cat-check"><input type="checkbox" id="vyCatFlat"${ui.flat ? ' checked' : ''}>
-        <span><b>These are garment (flat) measurements</b><span class="vy-muted small">Measured across the garment laid flat. We double them and take off room for the fit (slim 1.5 in, regular 3 in, relaxed 5 in) to estimate body sizes.${hasMeasured ? ' Rows marked flat or body in the Measured column keep their own setting.' : ''}</span></span></label>
-      <p class="eyebrow">First rows</p>
+        <span><b>These are garment (flat) measurements</b><span class="vy-muted small">Measured across the garment laid flat. We double them and take off room for the fit (slim 1.5 in, regular 3 in, relaxed 5 in) to estimate body sizes.${hasMeasured ? ' Rows marked flat or body in the Measured column keep their own setting.' : ''}</span></span></label>`;
+    return `<div class="vy-cat-sheet">
+      <button class="vy-cat-back" data-action="cat-back">← Choose another file</button>
+      ${head}
+      <p class="eyebrow">${tp ? 'Rows we built' : 'First rows'}</p>
       ${table}
       ${res.errors.length ? `<p class="vy-cat-h bad">${res.errors.length} row${res.errors.length === 1 ? '' : 's'} can't be used</p>` + list(res.errors, 'bad', 12) : ''}
       ${res.warnings.length ? `<p class="vy-cat-h warn">Worth a look</p>` + list(res.warnings, 'warn', 12) : ''}
-      ${res.notes.length ? list(res.notes, 'info', 8) : ''}
+      ${notes.length ? list(notes, 'info', 8) : ''}
       ${n ? `<div class="vy-cat-ready"><p class="eyebrow">Ready to import</p><ul>${res.products.map((p) => `<li><b>${esc(p.name)}</b><span class="vy-muted small">${esc(subLabel(p.sub))} · ${esc(p.sizes.join(' · '))}</span></li>`).join('')}</ul></div>` : ''}
       <button class="vy-btn primary block" data-action="cat-confirm"${n ? '' : ' disabled'}>Import ${n} product${n === 1 ? '' : 's'}</button>
+    </div>`;
+  }
+
+  // "16.5" -> "16 1/2" style text for the tech pack table (eighths), else one decimal.
+  function fracText(v) {
+    if (v == null) return '–';
+    const neg = v < 0, a = Math.abs(v), w = Math.floor(a + 1e-9), f = Math.round((a - w) * 8);
+    if (Math.abs(a - w - f / 8) > 1e-6) return String(r1(v));
+    const fr = f === 0 ? '' : f === 8 ? '' : ({ 1: '1/8', 2: '1/4', 3: '3/8', 4: '1/2', 5: '5/8', 6: '3/4', 7: '7/8' })[f];
+    const whole = f === 8 ? w + 1 : w;
+    return (neg ? '-' : '') + (whole || !fr ? whole + (fr ? ' ' : '') : '') + fr;
+  }
+
+  function techpackHTML(esc, tp) {
+    const facts = [tp.style && 'Style ' + tp.style, tp.season, 'base size ' + tp.base, tp.unit === 'cm' ? 'cm' : 'inches'].filter(Boolean).join(' · ');
+    const fabric = [tp.content || tp.material, tp.fit && tp.fit + ' fit'].filter(Boolean).join(' · ');
+    const rows = tp.poms.map((p) => `<tr><th scope="row">${esc(p.desc || p.code)}</th><td>${esc(p.code || '')}</td>
+      <td>${esc(p.label)}${p.byCode ? ' <span class="vy-muted">(by code)</span>' : ''}${p.half ? `<span class="vy-muted vy-cat-tp-sub">half${p.halfAssumed ? ' (assumed)' : ''}, doubled</span>` : ''}</td>
+      <td>${esc(fracText(p.base))}</td><td>${p.tol == null ? '–' : '± ' + esc(fracText(p.tol))}</td></tr>`).join('');
+    const info = [tp.garmentNote].concat(tp.notes);
+    if (tp.graded.length) info.push(`Size${tp.graded.length > 1 ? 's' : ''} ${tp.graded.join(', ')} ${tp.graded.length > 1 ? 'were' : 'was'} graded from size ${tp.base} with the grade column. Numbers filled in on the sheet were kept.`);
+    return `<div class="vy-cat-tp">
+      <p class="vy-cat-tp-name"><b>${esc(tp.name)}</b><span class="vy-muted small">${esc(facts)}</span>${fabric ? `<span class="vy-muted small">${esc(fabric)}</span>` : ''}</p>
+      <div class="vy-cat-preview" tabindex="0" role="region" aria-label="Points of measure"><table>
+        <thead><tr><th scope="col">Point of measure</th><th scope="col">Code</th><th scope="col">Maps to</th><th scope="col">Base ${esc(tp.base)}</th><th scope="col">Tol.</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>
+      ${tp.ignored.length ? `<p class="vy-cat-ignored"><b>Ignored:</b> ${tp.ignored.map((x) => `<span title="${esc(x.why)}">${esc(x.desc)}</span>`).join(', ')} <span class="vy-muted small">(not used to pick a size)</span></p>` : ''}
+      <ul class="vy-cat-issues info">${info.map((t) => `<li>${esc(t)}</li>`).join('')}<li>Tolerances are shown for reference only. They aren't used to pick sizes.</li></ul>
     </div>`;
   }
 
@@ -1316,6 +1381,7 @@
         api.refreshSheet();
       },
       'cat-pick': () => { if (ui && ui.sheets) useSheet(api, ui.pick); },
+      'cat-techpack': () => loadTechpackSample(api),
       'cat-sample': (el) => { const k = el.dataset.k; loadText(api, SAMPLES[k] || '', k === 'messy' ? 'Messy sample' : 'Clean sample'); },
       'cat-paste': () => {
         const t = (document.getElementById('vyCatPaste') || {}).value || '';
