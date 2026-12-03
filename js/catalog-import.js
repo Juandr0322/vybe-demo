@@ -286,6 +286,20 @@
     ['burgundy', '#6E2433'], ['rust', '#9A3F2A'], ['orange', '#D9782D'], ['yellow', '#E2C044'], ['pink', '#E3A3B5'], ['purple', '#6B4FA0'],
   ];
   const COLOR_HEX = Object.fromEntries(COLORS);
+  // The closest named colour to a hex (plain RGB distance), so the stylist's colour rules work for any picked colour.
+  function nearestColorName(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+    if (!m) return 'gray';
+    const rgb = (h) => [0, 2, 4].map((i) => parseInt(h.replace('#', '').slice(i, i + 2), 16));
+    const [r, g, b] = rgb(m[1]);
+    let best = 'gray', bd = Infinity;
+    COLORS.forEach(([name, h]) => {
+      const [r2, g2, b2] = rgb(h);
+      const dd = (r - r2) ** 2 + (g - g2) ** 2 + (b - b2) ** 2;
+      if (dd < bd) { bd = dd; best = name; }
+    });
+    return best;
+  }
   const COLOR_SYN = [
     [/\b(light|pale|bleach\w*|stone ?wash\w*|vintage) (wash|denim|indigo)\b|\blight wash\b/, 'light denim'],
     [/\bindigo\b|\braw denim\b|\bdark wash\b|\brinse\b|\bdenim\b|\bmid wash\b/, 'denim'],
@@ -316,7 +330,7 @@
   function mapColor(text) {
     const raw = String(text || '').trim();
     const hex = /^#?([0-9a-f]{6})$/i.exec(raw);
-    if (hex) return { color: '#' + hex[1].toUpperCase(), colorName: 'gray' };
+    if (hex) { const h = '#' + hex[1].toUpperCase(); return { color: h, colorName: nearestColorName(h) }; }
     const s = raw.toLowerCase().replace(/[^a-z]+/g, ' ').trim();
     if (COLOR_HEX[s]) return { color: COLOR_HEX[s], colorName: s };
     for (const [re, name] of COLOR_SYN) if (re.test(s)) return { color: COLOR_HEX[name], colorName: name };
@@ -409,6 +423,9 @@
     (mapping || []).forEach((m, i) => { if (m && m.field && col[m.field] == null) col[m.field] = i; });
     const get = (r, f) => (col[f] == null ? '' : String(r[col[f]] == null ? '' : r[col[f]]).trim());
     const out = { products: [], errors, warnings, notes, units: {}, skipped: 0, usedRows: 0 };
+    // Where each issue sits, for the form's inline marks: issue -> {dim, sizes, short}. Kept off the issue objects themselves.
+    const where = (out.where = new Map());
+    const at = (issue, w) => { where.set(issue, w); return issue; };
 
     if (col.size == null) errors.push({ row: null, msg: 'Pick the column that has the size.' });
     if (col.name == null && col.handle == null) errors.push({ row: null, msg: 'Pick the column that has the product name.' });
@@ -494,22 +511,22 @@
       g.rows.forEach((x) => {
         const size = get(x.r, p.sizeField);
         const vals = {};
-        let bad = null;
+        let bad = null, badDim = null;
         ALL_DIMS.forEach((d) => {
           if (bad || col[d] == null) return;
           const cell = get(x.r, d);
           if (!cell) return;
           const v = parseRange(cell);
-          if (v.bad) { bad = `${DIM_LABEL[d]} ${quote(cell)} isn't a number.`; return; }
+          if (v.bad) { bad = `${DIM_LABEL[d]} ${quote(cell)} isn't a number.`; badDim = d; return; }
           vals[d] = v;
         });
         const hasMeas = MEAS_DIMS.some((d) => vals[d]);
         if (!size && !hasMeas && !vals.inseam && !LEN_DIMS.some((d) => vals[d]) && !bad) return; // a blank or image-only row (Shopify), not a size
-        if (bad) { errors.push({ row: x.line, msg: bad }); out.skipped++; return; }
-        if (!size) { errors.push({ row: x.line, msg: `${label} has no size.` }); out.skipped++; return; }
-        if (!hasMeas) { errors.push({ row: x.line, msg: `${label} size ${size} has no chest, waist or hips.` }); out.skipped++; return; }
+        if (bad) { errors.push(at({ row: x.line, msg: bad }, { dim: badDim, short: "Not a number. Try 34-36 or 34." })); out.skipped++; return; }
+        if (!size) { errors.push(at({ row: x.line, msg: `${label} has no size.` }, { dim: 'size', short: 'Add a size.' })); out.skipped++; return; }
+        if (!hasMeas) { errors.push(at({ row: x.line, msg: `${label} size ${size} has no chest, waist or hips.` }, { dim: 'size', short: 'Fill in this size or remove it.' })); out.skipped++; return; }
         if (chart[size]) {
-          errors.push({ row: x.line, msg: `Size ${size} of ${label} is listed twice (first on row ${sizeRow[size]}). Kept the first one.` });
+          errors.push(at({ row: x.line, msg: `Size ${size} of ${label} is listed twice (first on row ${sizeRow[size]}). Kept the first one.` }, { dim: 'size', short: 'This size is listed twice.' }));
           out.skipped++; return;
         }
         const c = {}, len = {};
@@ -518,7 +535,7 @@
           if (LEN_DIMS.includes(d)) { // garment lengths: never doubled, a range becomes its middle, stored in cm
             const mid = (v.min + v.max) / 2, cmv = unit === 'cm' ? mid : mid * CM, inch = cmv / CM;
             const [a, b] = PLAUSIBLE_LEN[d];
-            if (inch < a || inch > b) warnings.push({ row: x.line, msg: `${DIM_LABEL[d]} ${r1(inch)} in for ${label} ${size} is outside the usual range (${a}–${b} in). Check the units.` });
+            if (inch < a || inch > b) warnings.push(at({ row: x.line, msg: `${DIM_LABEL[d]} ${r1(inch)} in for ${label} ${size} is outside the usual range (${a}–${b} in). Check the units.` }, { dim: d, sizes: [size], short: `Usually ${a}–${b} in. Check the units.` }));
             len[d] = r1(cmv);
             return;
           }
@@ -533,7 +550,7 @@
           const [a, b] = PLAUSIBLE[d];
           const vs = Array.isArray(v) ? v : [v];
           if (vs.some((n) => n < a || n > b)) {
-            warnings.push({ row: x.line, msg: `${DIM_LABEL[d]} ${Array.isArray(v) ? v[0] + '–' + v[1] : v} in for ${label} ${size} is outside the usual body range (${a}–${b} in). Check the units.` });
+            warnings.push(at({ row: x.line, msg: `${DIM_LABEL[d]} ${Array.isArray(v) ? v[0] + '–' + v[1] : v} in for ${label} ${size} is outside the usual body range (${a}–${b} in). Check the units.` }, { dim: d, sizes: [size], short: `Usually ${a}–${b} in on the body. Check the units.` }));
           }
         });
         chart[size] = c; sizeRow[size] = x.line; sizesSeen.push(size);
@@ -546,7 +563,7 @@
       const sizeDims = MEAS_DIMS.filter((d) => sizesSeen.every((s) => chart[s][d]));
       MEAS_DIMS.forEach((d) => {
         if (!sizeDims.includes(d) && sizesSeen.some((s) => chart[s][d])) {
-          warnings.push({ product: label, msg: `${DIM_LABEL[d]} is missing for some sizes of ${label}, so it isn't used.` });
+          warnings.push(at({ product: label, msg: `${DIM_LABEL[d]} is missing for some sizes of ${label}, so it isn't used.` }, { dim: d, short: 'Fill this in for every size.' }));
           sizesSeen.forEach((s) => delete chart[s][d]);
         }
       });
@@ -555,13 +572,15 @@
         out.skipped += sizesSeen.length; out.usedRows -= sizesSeen.length;
         return;
       }
-      const ord = orderSizes(sizesSeen, chart, sizeDims);
+      // keepOrder: the form's own row order (the brand can reorder sizes). The order warnings still apply.
+      const ord = opt.keepOrder ? { sizes: sizesSeen.slice(), known: true } : orderSizes(sizesSeen, chart, sizeDims);
       const sizes = ord.sizes;
       const d0 = sizeDims[0];
       for (let i = 1; i < sizes.length; i++) {
         const a = chart[sizes[i - 1]][d0], b = chart[sizes[i]][d0];
         if (!(b[1] > a[1])) {
-          warnings.push({ product: label, msg: `Sizes of ${label} don't get bigger in order: ${sizes[i]} (${DIM_LABEL[d0].toLowerCase()} ${b[0]}–${b[1]}) isn't bigger than ${sizes[i - 1]} (${a[0]}–${a[1]}).` });
+          warnings.push(at({ product: label, msg: `Sizes of ${label} don't get bigger in order: ${sizes[i]} (${DIM_LABEL[d0].toLowerCase()} ${b[0]}–${b[1]}) isn't bigger than ${sizes[i - 1]} (${a[0]}–${a[1]}).` },
+            { dim: d0, sizes: [sizes[i]], short: `Not bigger than ${sizes[i - 1]}.` }));
           break;
         }
       }
@@ -569,8 +588,9 @@
         for (let i = 1; i < sizes.length; i++) {
           const a = chart[sizes[i - 1]][d], b = chart[sizes[i]][d];
           const gap = r1(b[0] - a[1]);
-          if (gap > 1) warnings.push({ product: label, msg: `${DIM_LABEL[d]}: a gap of ${gap} in between ${sizes[i - 1]} and ${sizes[i]} of ${label}.` });
-          else if (gap < -1) warnings.push({ product: label, msg: `${DIM_LABEL[d]}: ${sizes[i - 1]} and ${sizes[i]} of ${label} overlap by ${-gap} in.` });
+          const pair = [sizes[i - 1], sizes[i]];
+          if (gap > 1) warnings.push(at({ product: label, msg: `${DIM_LABEL[d]}: a gap of ${gap} in between ${sizes[i - 1]} and ${sizes[i]} of ${label}.` }, { dim: d, sizes: pair, short: `Gap of ${gap} in between ${pair.join(' and ')}.` }));
+          else if (gap < -1) warnings.push(at({ product: label, msg: `${DIM_LABEL[d]}: ${sizes[i - 1]} and ${sizes[i]} of ${label} overlap by ${-gap} in.` }, { dim: d, sizes: pair, short: `${pair.join(' and ')} overlap by ${-gap} in.` }));
         }
       });
       if (p.flat) notes.push({ product: label, msg: `${label}: flat measurements were doubled, then ${ease} in was taken off for a ${fit || 'regular'} fit.` });
@@ -592,6 +612,7 @@
       };
       if (content) product.content = content;
       if (fit) product.fit = fit;
+      if (p.flat) product.measured = 'flat'; // so Edit can say the body sizes were converted from flat measurements
       const lenSizes = sizes.filter((s) => lengths[s]);
       if (lenSizes.length) product.lengths = Object.fromEntries(lenSizes.map((s) => [s, lengths[s]]));
       product.imported = true;
@@ -606,6 +627,167 @@
     const table = parseDelimited(text);
     const mapping = autoMap(table.header);
     return Object.assign({ table, mapping }, buildProducts(table, mapping, options));
+  }
+
+  /* ---------- manual entry (the "Add product by hand" form) ---------- */
+  // An entry is plain strings, the way the brand typed them:
+  // {name, sub, material, content, fit, color, price, unit:'in'|'cm', measured:'body'|'flat', extras:{rise,sleeve,body}, sizes:[{size, chest, waist, ...}]}
+  // It goes through formToTable -> buildProducts, so hand-made products follow exactly the importer's rules.
+  const FORM_DIMS = { top: ['chest', 'waist'], outerwear: ['chest', 'waist'], bottom: ['waist', 'hip', 'inseam'], dress: ['chest', 'waist', 'hip'] };
+  const FORM_EXTRAS = { top: ['sleeve', 'body'], outerwear: ['sleeve', 'body'], bottom: ['rise'], dress: ['body'] }; // suggested first; any can be turned on
+  const SIZE_PRESETS = { letters: ['XS', 'S', 'M', 'L', 'XL'], waist: ['26', '28', '30', '32', '34', '36'], numeric: ['0', '2', '4', '6', '8', '10', '12', '14'] };
+  const PRESET_LABEL = { letters: 'XS–XL', waist: '26–36', numeric: '0–14' };
+  const FORM_HEAD = ['Product', 'Category', 'Size', 'Chest', 'Waist', 'Hips', 'Inseam', 'Rise', 'Sleeve', 'Body length', 'Material', 'Content', 'Fit', 'Color', 'Price', 'Measured'];
+  const FORM_FIELDS = ['name', 'category', 'size', 'chest', 'waist', 'hip', 'inseam', 'rise', 'sleeve', 'body', 'material', 'content', 'fit', 'color', 'price', 'measured'];
+  const str = (v) => String(v == null ? '' : v).trim();
+  const dimGroup = (sub) => (sub === 'dress' ? 'dress' : SUB_CAT[sub] || null);
+  const blankRow = (size) => { const r = { size: size || '' }; ALL_DIMS.forEach((d) => { r[d] = ''; }); return r; };
+
+  // The measurement columns the form shows (and sends) for this entry's category, plus any optional lengths turned on.
+  function formDims(entry) {
+    const g = dimGroup(entry && entry.sub);
+    if (!g) return [];
+    const x = (entry && entry.extras) || {};
+    return FORM_DIMS[g].concat(LEN_DIMS.filter((d) => x[d]));
+  }
+
+  function newEntry(unit) {
+    return { name: '', sub: '', material: '', content: '', fit: 'regular', color: COLOR_HEX.navy, price: '', unit: unit === 'cm' ? 'cm' : 'in',
+      measured: 'body', extras: {}, sizes: SIZE_PRESETS.letters.map(blankRow) };
+  }
+
+  // One row per size, product fields repeated on every row, mapping built directly (every measurement in entry.unit).
+  function formToTable(entry, ctx) {
+    const e = entry || {};
+    const dims = formDims(e);
+    const rows = (e.sizes || []).map((r) => FORM_FIELDS.map((f) => {
+      if (ALL_DIMS.includes(f)) return dims.includes(f) ? str(r[f]) : '';
+      if (f === 'category') return str(e.sub);
+      if (f === 'size') return str(r.size);
+      if (f === 'measured') return e.measured === 'flat' ? 'flat' : 'body';
+      return str(e[f]);
+    }));
+    const unit = e.unit === 'cm' ? 'cm' : 'in';
+    const mapping = FORM_HEAD.map((h, i) => ({ header: h, field: FORM_FIELDS[i], unit: ALL_DIMS.includes(FORM_FIELDS[i]) ? unit : null }));
+    const c = ctx || {};
+    return {
+      table: { header: FORM_HEAD.slice(), rows, lines: rows.map((_, i) => i + 1), comments: [] },
+      mapping,
+      options: { brand: c.brand, existingIds: c.existingIds || [], keepOrder: true },
+    };
+  }
+
+  // Runs buildProducts on the entry and routes every issue to where the brand can fix it:
+  // cells[row][dim] (dim 'size' = the size label), form[field] for product fields, cols[dim] for a whole column.
+  // Each issue is {level:'bad'|'warn', msg, short}. ok = a product came out and nothing is 'bad'.
+  function checkEntry(entry, ctx) {
+    const e = entry || {};
+    const sizes = e.sizes || [];
+    const cells = sizes.map(() => ({}));
+    const form = {}, cols = {};
+    const addCell = (i, d, x) => { if (i >= 0 && cells[i]) (cells[i][d] = cells[i][d] || []).push(x); };
+    const addForm = (f, x) => (form[f] = form[f] || []).push(x);
+    if (!str(e.name)) addForm('name', { level: 'bad', msg: 'Add a product name.', short: 'Add a product name.' });
+    if (!e.sub || !SUB_CAT[e.sub]) addForm('sub', { level: 'bad', msg: 'Choose a category.', short: 'Choose a category.' });
+    if (!sizes.length) addForm('sizes', { level: 'bad', msg: 'Add at least one size.', short: 'Add at least one size.' });
+    if (str(e.price) && parsePrice(e.price) == null) addForm('price', { level: 'bad', msg: 'Price should be a number, like 98.', short: 'Use a number, like 98.' });
+    const out = { result: null, product: null, cells, form, cols, notes: [], ok: false };
+    if (form.sub || form.sizes) return out;
+
+    const named = Object.assign({}, e, { name: str(e.name) || 'This product' });
+    const t = formToTable(named, ctx);
+    const res = buildProducts(t.table, t.mapping, t.options);
+    out.result = res;
+    out.product = res.products[0] || null;
+    const idxOf = (label) => sizes.findIndex((r) => str(r.size) === label);
+    const route = (x, level) => {
+      const w = (res.where && res.where.get(x)) || {};
+      const issue = { level, msg: x.msg, short: w.short || x.msg };
+      if (x.row != null) { addCell(x.row - 1, w.dim || 'size', issue); return; }
+      if (w.dim && w.sizes) { w.sizes.forEach((s) => addCell(idxOf(s), w.dim, issue)); return; }
+      if (w.dim) { // a column filled for some sizes only: mark the empty cells
+        (cols[w.dim] = cols[w.dim] || []).push(issue);
+        sizes.forEach((r, i) => { if (!str(r[w.dim])) addCell(i, w.dim, issue); });
+        return;
+      }
+      addForm('general', issue);
+    };
+    res.errors.forEach((x) => route(x, 'bad'));
+    res.warnings.forEach((x) => route(x, out.product || x.row != null ? 'warn' : 'bad'));
+    out.notes = res.notes.map((n) => n.msg.replace('This product: ', ''));
+    if (!out.product && !form.general && !res.errors.length) addForm('general', { level: 'bad', msg: 'Fill in at least one size.', short: 'Fill in at least one size.' });
+    const anyBad = (list) => (list || []).some((x) => x.level === 'bad');
+    out.ok = !!out.product && !Object.values(form).some(anyBad) && !cells.some((c) => Object.values(c).some(anyBad));
+    return out;
+  }
+
+  // An entry to edit. Hand-made products reopen exactly as typed (p.entry). Imported ones open as body measurements
+  // from the stored chart (inches, or cm ×2.54 to 1 decimal); lengths come from p.lengths (cm).
+  function productToEntry(p, unit) {
+    if (p.entry) return JSON.parse(JSON.stringify(p.entry));
+    const u = unit === 'cm' ? 'cm' : 'in';
+    const conv = (x) => fmt(u === 'cm' ? x * CM : x);
+    const extras = {};
+    const sizes = (p.sizes || []).map((s) => {
+      const c = (p.chart || {})[s] || {};
+      const r = blankRow(s);
+      MEAS_DIMS.forEach((d) => {
+        if (!Array.isArray(c[d]) || !(p.sizeDims || []).includes(d)) return;
+        r[d] = c[d][0] === c[d][1] ? conv(c[d][0]) : conv(c[d][0]) + '-' + conv(c[d][1]);
+      });
+      if (typeof c.inseam === 'number') r.inseam = conv(c.inseam);
+      const L = (p.lengths && p.lengths[s]) || {};
+      LEN_DIMS.forEach((d) => { if (typeof L[d] === 'number') { r[d] = fmt(u === 'cm' ? L[d] : L[d] / CM); extras[d] = true; } });
+      return r;
+    });
+    const e = { name: p.name || '', sub: p.sub || '', material: p.material || '', content: p.content || '', fit: p.fit || 'regular', color: p.color || COLOR_HEX.gray,
+      price: p.price ? String(p.price) : '', unit: u, measured: 'body', extras, sizes };
+    if (p.measured === 'flat') e.note = 'Converted from flat measurements. These are the body sizes Vybe worked out from them.';
+    return e;
+  }
+
+  // Converts every filled cell between in and cm (to 1 decimal). Cells that aren't numbers, or carry their own unit, stay as typed.
+  function convertEntryUnits(entry, to) {
+    const e = JSON.parse(JSON.stringify(entry));
+    const from = e.unit === 'cm' ? 'cm' : 'in';
+    const target = to === 'cm' ? 'cm' : 'in';
+    if (from === target) return e;
+    const k = target === 'cm' ? CM : 1 / CM;
+    e.sizes.forEach((r) => ALL_DIMS.forEach((d) => {
+      const v = parseRange(r[d]);
+      if (!v || v.bad || v.unit) return;
+      r[d] = v.single ? fmt(v.min * k) : fmt(v.min * k) + '-' + fmt(v.max * k);
+    }));
+    e.unit = target;
+    return e;
+  }
+
+  // Replaces the size list with a preset, keeping the values of sizes with the same label.
+  function applyPreset(entry, key) {
+    const e = JSON.parse(JSON.stringify(entry));
+    const labels = SIZE_PRESETS[key];
+    if (!labels) return e;
+    const old = new Map(e.sizes.map((r) => [str(r.size).toLowerCase(), r]));
+    e.sizes = labels.map((s) => Object.assign(blankRow(s), old.get(s.toLowerCase()) || {}, { size: s }));
+    return e;
+  }
+
+  // Replaces the product with id editId in place, else appends. Returns the index.
+  function upsertProduct(list, p, editId) {
+    const i = editId ? list.findIndex((q) => q.id === editId) : -1;
+    if (i >= 0) { list[i] = Object.assign({}, p, { id: editId }); return i; }
+    list.push(p);
+    return list.length - 1;
+  }
+
+  // The stored product for a checked entry: the built product plus the entry, so Edit reopens it exactly as typed.
+  function manualProduct(check, entry, editId) {
+    if (!check || !check.ok) return null;
+    const ent = JSON.parse(JSON.stringify(entry));
+    delete ent.note;
+    const p = Object.assign({}, check.product, { imported: true, source: 'manual', entry: ent });
+    if (editId) p.id = editId;
+    return p;
   }
 
   /* ---------- writing CSV ---------- */
@@ -683,6 +865,9 @@
     parseDelimited, autoMap, headerKey, parseRange, guessUnit, mapSub, mapColor, mapMaterial, mapFit, orderSizes,
     buildProducts, importText, exportCSV, TEMPLATE_CSV, sheetsCsvUrl, mergeImported, validStored, slugify,
     FIELDS, FIT_EASE_IN, PLAUSIBLE, SUB_CAT, SAMPLES,
+    // manual entry
+    nearestColorName, formDims, newEntry, formToTable, checkEntry, productToEntry, convertEntryUnits, applyPreset, upsertProduct, manualProduct,
+    SIZE_PRESETS, COLORS, MATERIALS,
   });
 
   /* ================= app glue (runs only in the browser, after boot) ================= */
@@ -763,10 +948,200 @@
       .catch(done(() => { ui.msg = SHEETS_FAIL; api.refreshSheet(); }));
   }
 
+  /* ---------- manual entry form ---------- */
+  // ui = {mode:'form', entry, editId, check, touched:{name, sub, price, rows:WeakSet of typed rows, any}, tried}
+  const isForm = () => !!(ui && ui.mode === 'form');
+  const formUnitOf = (api) => (api.state.units === 'metric' ? 'cm' : 'in');
+  const newFormUi = (api, entry, editId) => ({ mode: 'form', entry, editId: editId || null, check: null, touched: { rows: new WeakSet(), any: false }, tried: !!editId });
+
+  function runCheck(api) {
+    const ids = api.STORE.products.map((p) => p.id).filter((id) => id !== ui.editId);
+    ui.check = checkEntry(ui.entry, { brand: api.STORE.brand, existingIds: ids });
+    return ui.check;
+  }
+
+  let checkTimer = null;
+  function scheduleCheck(api) {
+    clearTimeout(checkTimer);
+    checkTimer = setTimeout(() => { if (!isForm()) return; runCheck(api); paintIssues(); }, 250);
+  }
+
+  // Full re-render, only for structural changes (sizes, category, units, body/flat, extras). Puts focus back where it was.
+  function rerender(api, focusSel) {
+    clearTimeout(checkTimer);
+    let sel = focusSel || null;
+    const a = typeof document !== 'undefined' ? document.activeElement : null;
+    if (!sel && a && a.closest && a.closest('#vyCatForm')) {
+      if (a.id) sel = '#' + a.id;
+      else if (a.dataset.action) sel = `[data-action="${a.dataset.action}"]` + ['v', 'k', 'i'].map((k) => (a.dataset[k] != null ? `[data-${k}="${a.dataset[k]}"]` : '')).join('');
+    }
+    runCheck(api);
+    api.refreshSheet();
+    paintIssues();
+    if (sel) { const el = document.querySelector('#vyCatForm ' + sel); if (el) el.focus({ preventScroll: true }); }
+  }
+
+  const anyLevel = (list) => (list.some((x) => x.level === 'bad') ? 'bad' : list.length ? 'warn' : '');
+  function setIssue(el, list) {
+    if (!el) return;
+    const box = el.closest('.vy-cf-cell, .vy-cf-wrap') || el;
+    const lv = anyLevel(list);
+    box.classList.toggle('bad', lv === 'bad');
+    box.classList.toggle('warn', lv === 'warn');
+    if (lv === 'bad') el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
+    const m = document.getElementById(el.id + '-m');
+    if (m) {
+      const seen = new Set();
+      m.textContent = list.map((x) => x.short).filter((s) => !seen.has(s) && seen.add(s)).join(' ');
+    }
+  }
+
+  // Updates marks, messages, the summary and the Save state in place: never touches the inputs' values, so focus and caret stay.
+  function paintIssues() {
+    if (typeof document === 'undefined' || !isForm() || !ui.check) return;
+    const root = document.getElementById('vyCatForm');
+    if (!root) return;
+    const ck = ui.check, tc = ui.touched;
+    const shown = [];
+    const vis = (list, on) => { const l = on ? list || [] : []; l.forEach((x) => shown.push(x)); return l; };
+    root.querySelectorAll('input[data-cell]').forEach((inp) => {
+      const [i, d] = inp.dataset.cell.split(':');
+      setIssue(inp, vis((ck.cells[+i] || {})[d], ui.tried || tc.rows.has(ui.entry.sizes[+i])));
+    });
+    ['name', 'sub', 'price'].forEach((f) => setIssue(root.querySelector(`[data-f="${f}"]`), vis(ck.form[f], ui.tried || tc[f])));
+    vis(ck.form.sizes, ui.tried);
+    vis(ck.form.general, ui.tried || tc.any);
+    const sum = document.getElementById('vyCfIssues');
+    if (sum) {
+      const uniq = (lv) => Array.from(new Set(shown.filter((x) => x.level === lv).map((x) => x.msg)));
+      const bad = uniq('bad'), warn = uniq('warn');
+      const li = (l) => l.map((m) => `<li>${escH(m)}</li>`).join('');
+      sum.innerHTML = (bad.length ? `<p class="vy-cat-h bad">Fix before saving</p><ul class="vy-cat-issues bad">${li(bad)}</ul>` : '') +
+        (warn.length ? `<p class="vy-cat-h warn">Worth a look</p><ul class="vy-cat-issues warn">${li(warn)}</ul>` : '') +
+        (ck.notes.length && ck.product ? `<ul class="vy-cat-issues info">${li(ck.notes)}</ul>` : '');
+    }
+    const save = document.getElementById('vyCfSave');
+    if (save) save.setAttribute('aria-disabled', ck.ok ? 'false' : 'true');
+    const st = document.getElementById('vyCfStatus');
+    if (st) {
+      const first = [].concat(ck.form.name || [], ck.form.sub || [], ck.form.sizes || [], ck.form.price || [], ck.form.general || [])
+        .concat(...ck.cells.map((c) => [].concat(...Object.values(c)))).find((x) => x.level === 'bad');
+      st.textContent = ck.ok ? (ck.product ? `Ready: ${ck.product.sizes.length} size${ck.product.sizes.length === 1 ? '' : 's'}.` : '')
+        : first ? 'To save: ' + first.msg.replace(/^This product /, 'A size ') : '';
+    }
+  }
+  const escH = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const PLACE = { in: { chest: '36-38', waist: '30-32', hip: '38-40', inseam: '31', rise: '10.5', sleeve: '25', body: '28' },
+    cm: { chest: '91-97', waist: '76-81', hip: '97-102', inseam: '79', rise: '27', sleeve: '64', body: '71' } };
+
+  function formHTML(api) {
+    const esc = api.esc, e = ui.entry, u = e.unit;
+    if (!ui.check) runCheck(api);
+    const dims = formDims(e);
+    const g = dimGroup(e.sub);
+    const seg = (f, opts, label) => `<div class="vy-cf-seg" role="group" aria-label="${esc(label)}">${opts.map(([v, l]) =>
+      `<button type="button" data-action="cat-set" data-f="${f}" data-v="${v}" aria-pressed="${e[f] === v}">${esc(l)}</button>`).join('')}</div>`;
+    const catOpts = `<option value=""${e.sub ? '' : ' selected'}>Choose a category</option>` + [['top', 'Tops'], ['outerwear', 'Outerwear'], ['bottom', 'Bottoms']].map(([c, l]) =>
+      `<optgroup label="${l}">${Object.keys(SUB_CAT).filter((s) => SUB_CAT[s] === c).map((s) => `<option value="${s}"${s === e.sub ? ' selected' : ''}>${esc(subLabel(s))}</option>`).join('')}</optgroup>`).join('');
+    const matOpts = `<option value="">Automatic</option>` + MATERIALS.map((m) => `<option value="${m}"${m === e.material ? ' selected' : ''}>${capital(m)}</option>`).join('');
+    const hex = /^#[0-9a-f]{6}$/i.test(e.color) ? e.color.toUpperCase() : COLOR_HEX.navy;
+    const swatches = COLORS.map(([n, h]) => `<button type="button" class="vy-cf-sw" data-action="cat-color" data-v="${h}" style="--sw:${h}" aria-pressed="${h === hex}" aria-label="${capital(n)}" title="${capital(n)}"></button>`).join('');
+    const ease = FIT_EASE_IN[e.fit] || 3;
+    const ext = Array.from(new Set((g ? FORM_EXTRAS[g] : []).concat(LEN_DIMS)));
+    const field = (f, label, input, hint) => `<div class="vy-cf-wrap"><label class="vy-cat-field" for="vyCf-${f}"><span>${label}</span></label>${input}<small id="vyCf-${f}-m" class="vy-cf-msg"></small>${hint || ''}</div>`;
+
+    const head = `<tr><th scope="col" class="vy-cf-sizecol">Size</th>${dims.map((d) => `<th scope="col">${DIM_LABEL[d]} <span class="vy-cf-u">${u}</span></th>`).join('')}<th scope="col"><span class="vy-sr">Move or remove</span></th></tr>`;
+    const n = e.sizes.length;
+    const rows = e.sizes.map((r, i) => {
+      const lab = str(r.size) || `row ${i + 1}`;
+      const cell = (d) => `<td><div class="vy-cf-cell${MEAS_DIMS.includes(d) ? '' : ' short'}"><input id="vyCf-${i}-${d}" data-cell="${i}:${d}" value="${esc(r[d] || '')}" placeholder="${i === 0 ? PLACE[u][d] : ''}" autocomplete="off" spellcheck="false" aria-label="${DIM_LABEL[d]} for size ${esc(lab)}, ${u === 'cm' ? 'cm' : 'inches'}" aria-describedby="vyCf-${i}-${d}-m"><small id="vyCf-${i}-${d}-m" class="vy-cf-msg"></small></div></td>`;
+      return `<tr><th scope="row" class="vy-cf-sizecol"><div class="vy-cf-cell"><input id="vyCf-${i}-size" class="vy-cf-size" data-cell="${i}:size" value="${esc(r.size || '')}" autocomplete="off" spellcheck="false" aria-label="Size label, row ${i + 1}" aria-describedby="vyCf-${i}-size-m"><small id="vyCf-${i}-size-m" class="vy-cf-msg"></small></div></th>
+        ${dims.map(cell).join('')}
+        <td class="vy-cf-acts"><button type="button" data-action="cat-size-up" data-i="${i}" aria-label="Move ${esc(lab)} up"${i === 0 ? ' disabled' : ''}>↑</button><button type="button" data-action="cat-size-down" data-i="${i}" aria-label="Move ${esc(lab)} down"${i === n - 1 ? ' disabled' : ''}>↓</button><button type="button" data-action="cat-size-del" data-i="${i}" aria-label="Remove size ${esc(lab)}">✕</button></td></tr>`;
+    }).join('');
+
+    return `<div class="vy-cat-sheet vy-cf" id="vyCatForm">
+      <h2 class="h2">${ui.editId ? 'Edit product' : 'Add a product by hand'}</h2>
+      ${e.note ? `<p class="vy-cat-note">${esc(e.note)}</p>` : ''}
+      ${field('name', 'Product name', `<input id="vyCf-name" data-f="name" value="${esc(e.name)}" autocomplete="off" placeholder="Straight Leg Jean" aria-describedby="vyCf-name-m">`)}
+      ${field('sub', 'Category', `<select id="vyCf-sub" data-f="sub" aria-describedby="vyCf-sub-m">${catOpts}</select>`)}
+      <div class="vy-cf-two">
+        ${field('material', 'Material', `<select id="vyCf-material" data-f="material">${matOpts}</select>`)}
+        ${field('price', 'Price (USD)', `<input id="vyCf-price" data-f="price" value="${esc(e.price)}" inputmode="decimal" autocomplete="off" placeholder="98" aria-describedby="vyCf-price-m">`)}
+      </div>
+      ${field('content', 'Fabric content', `<input id="vyCf-content" data-f="content" value="${esc(e.content)}" autocomplete="off" placeholder="98% cotton 2% elastane">`, '<span class="vy-muted small">Material “Automatic” uses the biggest fibre here. Stretch (like elastane) makes the fit more forgiving.</span>')}
+      <div class="vy-cf-group"><span class="vy-cf-label" id="vyCfFitL">Fit</span>${seg('fit', [['slim', 'Slim'], ['regular', 'Regular'], ['relaxed', 'Relaxed']], 'Fit')}</div>
+      <div class="vy-cf-group"><span class="vy-cf-label">Colour</span>
+        <div class="vy-cf-swatches" role="group" aria-label="Colour">${swatches}</div>
+        <label class="vy-cf-custom" for="vyCf-color"><input type="color" id="vyCf-color" data-f="color" value="${hex.toLowerCase()}"><span>Custom colour <span class="vy-cf-hex" id="vyCfHex">${hex}</span></span></label></div>
+
+      <h3 class="vy-cf-h">Sizes</h3>
+      ${g ? `<div class="vy-cf-row">
+        <div class="vy-cf-group"><span class="vy-cf-label">Measured on</span>${seg('measured', [['body', 'Body'], ['flat', 'Flat (garment)']], 'Measured on')}</div>
+        <div class="vy-cf-group"><span class="vy-cf-label">Units</span><div class="vy-cf-seg" role="group" aria-label="Units">${[['in', 'in'], ['cm', 'cm']].map(([v, l]) => `<button type="button" data-action="cat-unit" data-v="${v}" aria-pressed="${u === v}">${l}</button>`).join('')}</div></div>
+      </div>
+      <p class="vy-muted small">${e.measured === 'flat'
+        ? `Flat: measured across the garment laid flat. We double each width and take off ${ease} in for a ${e.fit || 'regular'} fit. Inseam and lengths are not doubled.`
+        : 'Body: the measurements of the person who fits each size.'} Type a range like ${PLACE[u].chest} or one number.</p>
+      <div class="vy-cf-presets"><span class="vy-cf-label">Quick sizes</span>${Object.keys(SIZE_PRESETS).map((k) => `<button type="button" class="vy-btn" data-action="cat-preset" data-k="${k}">${PRESET_LABEL[k]}</button>`).join('')}</div>
+      <div class="vy-cf-grid" role="region" aria-label="Size chart" tabindex="-1"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div>
+      <button type="button" class="vy-btn block" data-action="cat-size-add">Add a size</button>
+      <fieldset class="vy-cf-extras"><legend class="vy-cf-label">Optional lengths</legend>${ext.map((d) => `<label class="vy-cf-chk"><input type="checkbox" data-extra="${d}"${(e.extras || {})[d] ? ' checked' : ''}><span>${DIM_LABEL[d]}</span></label>`).join('')}</fieldset>`
+        : `<p class="vy-muted small vy-cat-empty">Choose a category to see which measurements it needs.</p>`}
+      <div id="vyCfIssues" aria-live="polite"></div>
+      <p id="vyCfStatus" class="vy-cf-status small" aria-live="polite"></p>
+      <button type="button" id="vyCfSave" class="vy-btn primary block" data-action="cat-form-save" aria-describedby="vyCfStatus">${ui.editId ? 'Save changes' : 'Save product'}</button>
+      <button type="button" class="vy-btn block vy-cat-ghost" data-action="close-sheet">Cancel</button>
+    </div>`;
+  }
+
+  function saveForm(api) {
+    clearTimeout(checkTimer);
+    const ck = runCheck(api);
+    if (!ck.ok) {
+      ui.tried = true;
+      paintIssues();
+      const bad = document.querySelector('#vyCatForm [aria-invalid="true"]');
+      if (bad) bad.focus(); else { const st = document.getElementById('vyCfStatus'); if (st) st.scrollIntoView({ block: 'center' }); }
+      return;
+    }
+    const p = manualProduct(ck, ui.entry, ui.editId);
+    const editing = !!ui.editId;
+    upsertProduct(api.STORE.products, p, ui.editId);
+    save(importedOf(api));
+    const st = api.state;
+    if (st.fitItem === p.id && st.fitSize && !p.sizes.includes(st.fitSize)) st.fitSize = null;
+    ui = null;
+    api.closeSheet();
+    api.renderAll();
+    api.queue3D();
+    api.toast(editing ? `Saved ${p.name}` : `Added ${p.name} to the store`);
+  }
+
+  function moveSize(api, i, dir) {
+    if (!isForm()) return;
+    const ss = ui.entry.sizes, j = i + dir;
+    if (j < 0 || j >= ss.length) return;
+    [ss[i], ss[j]] = [ss[j], ss[i]];
+    const k = j === 0 || j === ss.length - 1 ? (dir < 0 ? 'down' : 'up') : dir < 0 ? 'up' : 'down';
+    rerender(api, `[data-action="cat-size-${k}"][data-i="${j}"]`);
+  }
+
+  function paintColor() {
+    if (typeof document === 'undefined' || !isForm()) return;
+    const hex = String(ui.entry.color || '').toUpperCase();
+    document.querySelectorAll('#vyCatForm .vy-cf-sw').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v.toUpperCase() === hex)));
+    const h = document.getElementById('vyCfHex'); if (h) h.textContent = hex;
+    const c = document.getElementById('vyCf-color'); if (c && c !== document.activeElement && /^#[0-9A-F]{6}$/.test(hex)) c.value = hex.toLowerCase();
+  }
+
   /* ---------- HTML ---------- */
   function sheetHTML(api) {
     const esc = api.esc;
     if (!ui) ui = newUi();
+    if (isForm()) return formHTML(api);
     if (ui.step === 1) {
       return `<div class="vy-cat-sheet">
         <h2 class="h2">Import a size chart</h2>
@@ -832,13 +1207,14 @@
     const list = importedOf(api);
     const items = list.length
       ? `<ul class="vy-cat-list">${list.map((p) => `<li><div class="vy-cat-li"><b>${esc(p.name)}</b><span class="vy-muted small">${esc(subLabel(p.sub))} · ${esc(p.sizes.join(' · '))}</span></div>
-          <button class="vy-btn vy-cat-remove" data-action="cat-remove" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">Remove</button></li>`).join('')}</ul>`
-      : `<p class="vy-muted small vy-cat-empty">No imported products yet. Import a size chart from a CSV file, a spreadsheet or a Google Sheets link.</p>`;
+          <div class="vy-cat-acts"><button class="vy-btn vy-cat-remove" data-action="cat-edit" data-id="${esc(p.id)}" aria-label="Edit ${esc(p.name)}">Edit</button>
+          <button class="vy-btn vy-cat-remove" data-action="cat-remove" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">Remove</button></div></li>`).join('')}</ul>`
+      : `<p class="vy-muted small vy-cat-empty">No products yet. Add one by hand, or import a size chart from a CSV file, a spreadsheet or a Google Sheets link.</p>`;
     return `<section id="vyCatalog" class="vy-card vy-cat" aria-labelledby="vyCatTitle">
-      <div class="vy-cat-head"><h2 class="h2" id="vyCatTitle">Products</h2>${list.length ? `<span class="vy-pill">${list.length} imported</span>` : ''}</div>
+      <div class="vy-cat-head"><h2 class="h2" id="vyCatTitle">Products</h2>${list.length ? `<span class="vy-pill">${list.length} added</span>` : ''}</div>
       <p class="vy-muted small">Your size charts power “Find my size” in the store.</p>
       ${items}
-      <button class="vy-btn primary block" data-action="cat-import">Import size chart</button>
+      <div class="vy-cat-two"><button class="vy-btn primary" data-action="cat-new">Add product by hand</button><button class="vy-btn primary" data-action="cat-import">Import size chart</button></div>
       <div class="vy-cat-two"><button class="vy-btn" data-action="cat-template">Download template</button><button class="vy-btn" data-action="cat-export">Export CSV</button></div>
     </section>`;
   }
@@ -884,6 +1260,31 @@
         api.renderAll();
         if (p) api.toast(`Removed ${p.name}`);
       },
+      'cat-new': () => { ui = newFormUi(api, newEntry(formUnitOf(api))); open(); paintIssues(); },
+      'cat-edit': (el) => {
+        const p = api.STORE.products.find((q) => q.id === el.dataset.id && q.imported);
+        if (!p) return;
+        ui = newFormUi(api, productToEntry(p, formUnitOf(api)), p.id);
+        open(); paintIssues();
+      },
+      'cat-set': (el) => { if (!isForm()) return; ui.entry[el.dataset.f] = el.dataset.v; rerender(api); },
+      'cat-unit': (el) => { if (!isForm()) return; ui.entry = convertEntryUnits(ui.entry, el.dataset.v); rerender(api); },
+      'cat-color': (el) => { if (!isForm()) return; ui.entry.color = el.dataset.v; paintColor(); scheduleCheck(api); },
+      'cat-preset': (el) => { if (!isForm()) return; ui.entry = applyPreset(ui.entry, el.dataset.k); rerender(api); },
+      'cat-size-add': () => {
+        if (!isForm()) return;
+        ui.entry.sizes.push(Object.assign({ size: '' }, Object.fromEntries(ALL_DIMS.map((d) => [d, '']))));
+        rerender(api, `#vyCf-${ui.entry.sizes.length - 1}-size`);
+      },
+      'cat-size-del': (el) => {
+        if (!isForm()) return;
+        const i = +el.dataset.i, ss = ui.entry.sizes;
+        ss.splice(i, 1);
+        rerender(api, ss.length ? `[data-action="cat-size-del"][data-i="${Math.min(i, ss.length - 1)}"]` : '[data-action="cat-size-add"]');
+      },
+      'cat-size-up': (el) => moveSize(api, +el.dataset.i, -1),
+      'cat-size-down': (el) => moveSize(api, +el.dataset.i, 1),
+      'cat-form-save': () => { if (isForm()) saveForm(api); },
       'cat-template': () => download('vybe-size-chart-template.csv', TEMPLATE_CSV),
       'cat-export': () => download(slugify(api.STORE.brand) + '-size-charts.csv', exportCSV(api.STORE.products)),
     });
@@ -895,9 +1296,34 @@
     if (cd) api.A['confirm-delete'] = (el, e) => { clearCatalog(api); return cd(el, e); };
 
     if (typeof document !== 'undefined') {
+      // Form typing: update the entry, never re-render; a debounced check repaints the marks only.
+      document.addEventListener('input', (e) => {
+        const t = e.target;
+        if (!isForm() || !t || !t.dataset || !t.closest || !t.closest('#vyCatForm')) return;
+        if (t.dataset.cell) {
+          const [i, d] = t.dataset.cell.split(':');
+          const row = ui.entry.sizes[+i];
+          if (!row) return;
+          row[d] = t.value;
+          ui.touched.rows.add(row); ui.touched.any = true;
+        } else if (t.dataset.f === 'color') {
+          ui.entry.color = t.value.toUpperCase();
+          paintColor();
+        } else if (t.dataset.f && t.tagName !== 'SELECT') {
+          ui.entry[t.dataset.f] = t.value;
+          ui.touched[t.dataset.f] = true;
+        } else return;
+        scheduleCheck(api);
+      });
       document.addEventListener('change', (e) => {
         const t = e.target;
         if (!t || !ui) return;
+        if (isForm()) {
+          if (t.dataset && t.dataset.f === 'sub') { ui.entry.sub = t.value; ui.touched.sub = true; rerender(api, '#vyCf-sub'); return; }
+          if (t.dataset && t.dataset.f === 'material') { ui.entry.material = t.value; scheduleCheck(api); return; }
+          if (t.dataset && t.dataset.extra) { ui.entry.extras = Object.assign({}, ui.entry.extras, { [t.dataset.extra]: t.checked }); rerender(api, `[data-extra="${t.dataset.extra}"]`); return; }
+          return;
+        }
         if (t.id === 'vyCatFile' && t.files && t.files[0]) {
           const f = t.files[0];
           const rd = new FileReader();
