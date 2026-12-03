@@ -930,8 +930,10 @@
     const old = document.getElementById('vyCatalog');
     if (old && host.contains(old)) { old.outerHTML = html; return; }
     if (old) old.remove();
+    // The admin page (js/admin.js) leaves a slot under its "Size charts" heading.
+    const slot = host.querySelector('#vyCatSlot');
     const foot = host.querySelector('.db-foot');
-    if (foot) foot.insertAdjacentHTML('beforebegin', html); else host.insertAdjacentHTML('beforeend', html);
+    if (slot) slot.insertAdjacentHTML('beforeend', html); else if (foot) foot.insertAdjacentHTML('beforebegin', html); else host.insertAdjacentHTML('beforeend', html);
   });
 
   // An imported jacket or coat goes on the avatar as outerwear, over a top from the closet.
