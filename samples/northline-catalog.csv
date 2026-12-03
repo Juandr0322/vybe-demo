@@ -1,0 +1,43 @@
+Product,Handle,Category,Size,Chest (in),Waist (in),Hips (in),Inseam (in),Material,Content,Fit,Color,Price,Description
+Slim Taper Jean,slim-taper-jean,Jeans,26,,25.5-26.5,34-35.5,30,denim,98% cotton 2% elastane,slim,indigo,98,"Slim through the hip and thigh, tapered to the ankle. Stretch denim."
+Slim Taper Jean,slim-taper-jean,Jeans,28,,27.5-28.5,35.5-37.5,30,denim,98% cotton 2% elastane,slim,indigo,98,
+Slim Taper Jean,slim-taper-jean,Jeans,30,,29.5-30.5,37.5-39.5,31,denim,98% cotton 2% elastane,slim,indigo,98,
+Slim Taper Jean,slim-taper-jean,Jeans,32,,31.5-32.5,39.5-41.5,31,denim,98% cotton 2% elastane,slim,indigo,98,
+Slim Taper Jean,slim-taper-jean,Jeans,34,,33.5-34.5,41.5-43.5,32,denim,98% cotton 2% elastane,slim,indigo,98,
+Slim Taper Jean,slim-taper-jean,Jeans,36,,35.5-36.5,43.5-45.5,32,denim,98% cotton 2% elastane,slim,indigo,98,
+Relaxed Carpenter Jean,relaxed-carpenter-jean,Jeans,26,,25-27,35-37,30,denim,100% cotton,relaxed,light blue,108,"Roomy through the seat and leg, with a hammer loop. Rigid cotton denim."
+Relaxed Carpenter Jean,relaxed-carpenter-jean,Jeans,28,,27-29,37-39,30,denim,100% cotton,relaxed,light blue,108,
+Relaxed Carpenter Jean,relaxed-carpenter-jean,Jeans,30,,29-31,39-41,31,denim,100% cotton,relaxed,light blue,108,
+Relaxed Carpenter Jean,relaxed-carpenter-jean,Jeans,32,,31-33,41-43,31,denim,100% cotton,relaxed,light blue,108,
+Relaxed Carpenter Jean,relaxed-carpenter-jean,Jeans,34,,33-35,43-45,32,denim,100% cotton,relaxed,light blue,108,
+Relaxed Carpenter Jean,relaxed-carpenter-jean,Jeans,36,,35-37,45-47,32,denim,100% cotton,relaxed,light blue,108,
+Classic Denim Jacket,classic-denim-jacket,Denim jacket,XS,32-34,26-28,,,denim,100% cotton,regular,denim,138,"The trucker jacket: chest pockets, button front, sits at the hip."
+Classic Denim Jacket,classic-denim-jacket,Denim jacket,S,34-36,28-30,,,denim,100% cotton,regular,denim,138,
+Classic Denim Jacket,classic-denim-jacket,Denim jacket,M,36-39,30-33,,,denim,100% cotton,regular,denim,138,
+Classic Denim Jacket,classic-denim-jacket,Denim jacket,L,39-42,33-36,,,denim,100% cotton,regular,denim,138,
+Classic Denim Jacket,classic-denim-jacket,Denim jacket,XL,42-45,36-39,,,denim,100% cotton,regular,denim,138,
+Everyday Pocket Tee,everyday-pocket-tee,T-shirt,XS,31-33,25-27,,,cotton,100% cotton,regular,white,32,"Midweight jersey with a chest pocket."
+Everyday Pocket Tee,everyday-pocket-tee,T-shirt,S,33-35.5,27-29.5,,,cotton,100% cotton,regular,white,32,
+Everyday Pocket Tee,everyday-pocket-tee,T-shirt,M,35.5-38.5,29.5-32.5,,,cotton,100% cotton,regular,white,32,
+Everyday Pocket Tee,everyday-pocket-tee,T-shirt,L,38.5-41.5,32.5-35.5,,,cotton,100% cotton,regular,white,32,
+Everyday Pocket Tee,everyday-pocket-tee,T-shirt,XL,41.5-44.5,35.5-38.5,,,cotton,100% cotton,regular,white,32,
+Oxford Button-Up Shirt,oxford-button-up,Button-up shirt,XS,31.5-33.5,25.5-27.5,,,cotton,100% cotton,regular,light blue,78,"Washed oxford cloth with a button-down collar."
+Oxford Button-Up Shirt,oxford-button-up,Button-up shirt,S,33.5-35.5,27.5-29.5,,,cotton,100% cotton,regular,light blue,78,
+Oxford Button-Up Shirt,oxford-button-up,Button-up shirt,M,35.5-38,29.5-32,,,cotton,100% cotton,regular,light blue,78,
+Oxford Button-Up Shirt,oxford-button-up,Button-up shirt,L,38-41,32-35,,,cotton,100% cotton,regular,light blue,78,
+Oxford Button-Up Shirt,oxford-button-up,Button-up shirt,XL,41-44,35-38,,,cotton,100% cotton,regular,light blue,78,
+Merino Crew Sweater,merino-crew-sweater,Sweater,XS,31-33,25-27,,,knit,100% merino wool,regular,cream,94,"Fine-gauge merino with ribbed cuffs and hem."
+Merino Crew Sweater,merino-crew-sweater,Sweater,S,33-35,27-29,,,knit,100% merino wool,regular,cream,94,
+Merino Crew Sweater,merino-crew-sweater,Sweater,M,35-38,29-32,,,knit,100% merino wool,regular,cream,94,
+Merino Crew Sweater,merino-crew-sweater,Sweater,L,38-41,32-35,,,knit,100% merino wool,regular,cream,94,
+Merino Crew Sweater,merino-crew-sweater,Sweater,XL,41-44,35-38,,,knit,100% merino wool,regular,cream,94,
+Chambray Shirt Dress,chambray-shirt-dress,Shirt dress,XS,31-32.5,24-25.5,34-35.5,,cotton,100% cotton,regular,navy,118,"Button-front chambray with a tie belt. Falls to the knee."
+Chambray Shirt Dress,chambray-shirt-dress,Shirt dress,S,32.5-34.5,25.5-27.5,35.5-37.5,,cotton,100% cotton,regular,navy,118,
+Chambray Shirt Dress,chambray-shirt-dress,Shirt dress,M,34.5-36.5,27.5-29.5,37.5-39.5,,cotton,100% cotton,regular,navy,118,
+Chambray Shirt Dress,chambray-shirt-dress,Shirt dress,L,36.5-38.5,29.5-31.5,39.5-41.5,,cotton,100% cotton,regular,navy,118,
+Chambray Shirt Dress,chambray-shirt-dress,Shirt dress,XL,38.5-40.5,31.5-33.5,41.5-43.5,,cotton,100% cotton,regular,navy,118,
+Chino Short,chino-short,Chino shorts,28,,27.5-28.5,35-37,,cotton,97% cotton 3% elastane,regular,khaki,58,"A 7-inch chino short in stretch twill."
+Chino Short,chino-short,Chino shorts,30,,29.5-30.5,37-39,,cotton,97% cotton 3% elastane,regular,khaki,58,
+Chino Short,chino-short,Chino shorts,32,,31.5-32.5,39-41,,cotton,97% cotton 3% elastane,regular,khaki,58,
+Chino Short,chino-short,Chino shorts,34,,33.5-34.5,41-43,,cotton,97% cotton 3% elastane,regular,khaki,58,
+Chino Short,chino-short,Chino shorts,36,,35.5-36.5,43-45,,cotton,97% cotton 3% elastane,regular,khaki,58,

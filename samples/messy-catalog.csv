@@ -1,0 +1,21 @@
+# Northline Denim factory sheet. Body measurements in cm. The Camp Shirt was measured FLAT across the garment (see the Measured column), so Vybe doubles it and takes off the fit ease.
+Product name,Type,Size,Bust,Waist,Hips (cm),Inside leg,Fabric,Composition,Fit type,Colour,Price,Measured
+Wide Leg Trouser,Pants,26,,68-72,92-96,80,wool,"70% wool, 30% polyester",relaxed,charcoal,$118.00,body
+Wide Leg Trouser,Pants,28,,72/76,96 – 100,80,wool,"70% wool, 30% polyester",relaxed,charcoal,$118.00,body
+Wide Leg Trouser,Pants,30,,76-80,100 – 104,81,wool,"70% wool, 30% polyester",relaxed,charcoal,$118.00,body
+Wide Leg Trouser,Pants,32,,80 – 84,104/108,81,wool,"70% wool, 30% polyester",relaxed,charcoal,$118.00,body
+Wide Leg Trouser,Pants,34,,84/88,108 to 112,82,wool,"70% wool, 30% polyester",relaxed,charcoal,$118.00,body
+Wide Leg Trouser,Pants,36,,9O-92,112 to 116,82,wool,"70% wool, 30% polyester",relaxed,charcoal,$118.00,body
+Ribbed Knit Polo,polo shirt,XS,80 to 84,64—68,,,knit,"95% cotton, 5% elastane",slim,olive,$64.00,body
+Ribbed Knit Polo,polo shirt,S,84 to 90,68—74,,,knit,"95% cotton, 5% elastane",slim,olive,$64.00,body
+Ribbed Knit Polo,polo shirt,M,90 to 96,74—80,,,knit,"95% cotton, 5% elastane",slim,olive,$64.00,body
+Ribbed Knit Polo,polo shirt,L,96 to 102,80—86,,,knit,"95% cotton, 5% elastane",slim,olive,$64.00,body
+Ribbed Knit Polo,polo shirt,XL,102 to 108,86—92,,,knit,"95% cotton, 5% elastane",slim,olive,$64.00,body
+Waxed Field Coat,Coat,S,92,,,,cotton,100% waxed cotton,regular,khaki,$210.00,body
+Waxed Field Coat,Coat,M,98,,,,cotton,100% waxed cotton,regular,khaki,$210.00,body
+Waxed Field Coat,Coat,L,104,,,,cotton,100% waxed cotton,regular,khaki,$210.00,body
+Waxed Field Coat,Coat,XL,110,,,,cotton,100% waxed cotton,regular,khaki,$210.00,body
+Linen Camp Shirt,shirt,S,48-51,,,,linen,100% linen,regular,cream,$72.00,flat (garment)
+Linen Camp Shirt,shirt,M,51-54,,,,linen,100% linen,regular,cream,$72.00,flat (garment)
+Linen Camp Shirt,shirt,L,54-57,,,,linen,100% linen,regular,cream,$72.00,flat (garment)
+Linen Camp Shirt,shirt,XL,57-60,,,,linen,100% linen,regular,cream,$72.00,flat (garment)
