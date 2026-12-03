@@ -9,9 +9,7 @@
 <body>
 <title>Vybe Prototype</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
@@ -453,9 +451,12 @@ body.no-3d .stage .msg.fallback{display:grid}
 <script src="js/engine-boot.js"></script>
 <script src="data/body-coeffs.js"></script>
 <script src="js/fabric.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/materials.js"></script>
 <script src="js/avatar.js"></script>
 <script src="js/body-estimate.js"></script>
 <script src="js/catalog-import.js"></script>
+<script src="js/scene.js"></script>
 <script>
 (function(){
 'use strict';
@@ -915,8 +916,9 @@ const TEX={};
 async function initThree(){
   try{
     let THREE,OrbitControls;
-    // Local copy works offline when served over http(s). Browsers block module files on file://, so go straight to the CDN there.
-    if(location.protocol!=='file:'){try{THREE=await import('./vendor/three/three.module.js');({OrbitControls}=await import('./vendor/three/OrbitControls.js'))}catch(e){THREE=null}}
+    // Vybe.loadThree (js/scene.js) loads the vendored copy, offline on file:// too. The two lines after it are the old path, used only without it.
+    if(window.Vybe&&Vybe.loadThree)try{({THREE,OrbitControls}=await Vybe.loadThree())}catch(e){console.warn('[vybe] local three',e)}
+    if(!THREE&&location.protocol!=='file:'){try{THREE=await import('./vendor/three/three.module.js');({OrbitControls}=await import('./vendor/three/OrbitControls.js'))}catch(e){THREE=null}}
     if(!THREE){THREE=await import('three');({OrbitControls}=await import('three/addons/controls/OrbitControls.js'))}
     V.T=THREE;
     const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
@@ -941,11 +943,12 @@ async function initThree(){
     const ground=new THREE.Mesh(new THREE.PlaneGeometry(1.3,1.3),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(gc),transparent:true,depthWrite:false}));
     ground.rotation.x=-Math.PI/2;ground.position.y=0.001;scene.add(ground);
     const root=new THREE.Group();scene.add(root);
-    Object.assign(V,{renderer,scene,camera,controls,root,ready:true});
+    Object.assign(V,{renderer,scene,camera,controls,root,ground,ready:true});
     V.ro=new ResizeObserver(resizeStage);
     document.body.classList.add('has-3d');
     const loop=()=>{requestAnimationFrame(loop);if(!V.mount||document.hidden)return;controls.update();if(V.onFrame)V.onFrame();renderer.render(scene,camera)};
     loop();
+    if(window.Vybe&&Vybe.onScene)Vybe.onScene(V);
     sync3D();
   }catch(err){
     console.warn('3D unavailable',err);V.failed=true;document.body.classList.add('no-3d');

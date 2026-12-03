@@ -17,7 +17,7 @@ test('all markers are present exactly once', () => {
 });
 
 test('engine scripts load in order, before the main script, plus engine.css', () => {
-  const order = ['js/engine-boot.js', 'data/body-coeffs.js', 'js/fabric.js', 'js/avatar.js', 'js/body-estimate.js', 'js/catalog-import.js'];
+  const order = ['js/engine-boot.js', 'data/body-coeffs.js', 'js/fabric.js', 'js/textures.js', 'js/materials.js', 'js/avatar.js', 'js/body-estimate.js', 'js/catalog-import.js', 'js/scene.js'];
   const pos = order.map((f) => html.indexOf(`<script src="${f}"></script>`));
   pos.forEach((p, i) => assert.ok(p > 0, order[i] + ' missing'));
   for (let i = 1; i < pos.length; i++) assert.ok(pos[i] > pos[i - 1], 'order ' + order[i]);

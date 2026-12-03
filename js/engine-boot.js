@@ -134,6 +134,7 @@
     const k = e.key;
     if (k && k.length === 1 && k >= '1' && k <= '5') return { step: +k };
     if (k === 'r' || k === 'R') return { reset: true };
+    if (k === 'h' || k === 'H') return { quality: true }; // forced High quality on/off (js/scene.js acts on it)
     return null;
   };
 
