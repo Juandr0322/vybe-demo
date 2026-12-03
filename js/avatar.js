@@ -210,14 +210,587 @@ function printTexture(it){
     ]);
   }
 
-  // Returns true when it rebuilt.
-  function sync(ctx) {
-    const k = key(ctx);
-    if (k === ctx.V.key) return false;
-    ctx.V.key = k;
-    legacy(ctx).buildAvatar(ctx.profile, ctx.outfit);
+  /* ================= Engine path (workstream A): fit physics for the charted Fit product =================
+     Only runs when ctx.fit is set and the outfit slot holds ctx.fit.product.id. Everything else uses legacy().
+     V.root holds three groups: body (cached by profile+skin+hair), companions (the other outfit items, built by
+     the legacy code), and the physics garment (rebuilt on a size switch). V.key==='' drops everything. */
+  const N_TORSO = 64, N_LEG = 40;
+  const WAIST_Y = { pants: 1.0, skirt: 1.0, upper: 1.06, dress: 1.06 };
+  const DIM_Y = { chest: 1.255, waist: 1.06, hip: 0.925 };
+  const EMPTY = { top: null, outerwear: null, bottom: null, shoes: null, accessory: null };
+  const HAIR_STYLES = ['short', 'medium', 'long', 'bun'];
+  const HAIR_COLORS = [['#2B2118', 'Dark brown'], ['#0F0D0C', 'Black'], ['#6B4A2E', 'Brown'], ['#B88A4A', 'Blonde'], ['#8C3B22', 'Auburn']];
+  const DEFAULT_HAIR = { style: 'short', color: '#2B2118' };
+  const ROUGH = { cotton: 0.9, denim: 0.86, stretch_denim: 0.86, knit: 0.97, fleece: 0.98, leather: 0.42, nylon: 0.4, wool: 0.92,
+    polyester: 0.6, linen: 0.9, jersey: 0.9, satin: 0.35, silk: 0.35, puffer: 0.45 };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+  const now = () => (G.performance && G.performance.now ? G.performance.now() : Date.now());
+  const engineOff = () => {
+    try { return /(?:^|[?&])engine=off(?:&|$)/.test((G.location && G.location.search) || ''); } catch (e) { return false; }
+  };
+  const hairOf = (ctx) => {
+    const h = ctx.hair || {};
+    return { style: HAIR_STYLES.includes(h.style) ? h.style : DEFAULT_HAIR.style,
+      color: /^#[0-9a-f]{6}$/i.test(h.color || '') ? h.color : DEFAULT_HAIR.color };
+  };
+
+  const KNIT = ['sweater', 'hoodie', 'sweatshirt'];
+  function specFor(p, slot) {
+    const sub = p.sub || '';
+    if (slot === 'bottom') {
+      if (sub === 'skirt') return { kind: 'skirt' };
+      if (sub === 'shorts') return { kind: 'pants', legEnd: 'short' };
+      return { kind: 'pants', legEnd: sub === 'joggers' ? 'cuff' : 'straight' };
+    }
+    if (slot === 'top') {
+      if (sub === 'dress') return { kind: 'dress' };
+      const knit = KNIT.includes(sub);
+      return { kind: 'upper', y0: knit ? 0.825 : sub === 'shirt' ? 0.83 : 0.845, neck: 1.448,
+        sleeve: ['tee', 'polo', 'tank'].includes(sub) ? 'short' : 'long', rib: knit, hood: sub === 'hoodie', outer: false };
+    }
+    if (slot === 'outerwear') {
+      const y0 = { coat: 0.56, blazer: 0.8, puffer: 0.8 }[sub];
+      return { kind: 'upper', y0: y0 == null ? 0.815 : y0, neck: 1.452, sleeve: 'long', rib: sub === 'puffer',
+        hood: false, outer: true, puffer: sub === 'puffer' };
+    }
+    return null;
+  }
+  function physicsTarget(ctx) {
+    const f = ctx.fit;
+    if (!Vy.fabric || !f || !f.product || !f.product.chart || !f.product.chart[f.size] || engineOff()) return null;
+    if (!ctx.V || !ctx.V.T) return null;
+    const o = ctx.outfit || {};
+    for (const slot of ['top', 'bottom', 'outerwear']) {
+      if (o[slot] != null && o[slot] === f.product.id) {
+        const spec = specFor(f.product, slot);
+        if (spec) return Object.assign({ slot }, spec);
+      }
+    }
+    return null;
+  }
+  function engineKeys(ctx, tgt) {
+    const o = ctx.outfit;
+    const items = ctx.CATS.map((c) => { const i = ctx.getItem(o[c]); return i ? [c, i.id, i.sub, i.color, i.material, i.pattern, !!i.img] : null; });
+    const bodyKey = JSON.stringify([ctx.profile, ctx.skin, hairOf(ctx)]);
+    const compKey = JSON.stringify([items.filter((x) => x && x[0] !== tgt.slot), ctx.brandSize, ctx.profile, tgt.slot, tgt.kind]);
+    const garmentKey = JSON.stringify([items, ctx.brandSize, [ctx.fit.product.id, ctx.fit.size], !!ctx.fitMap, ctx.profile]);
+    return { bodyKey, compKey, garmentKey, full: 'E|' + bodyKey + '|' + garmentKey };
+  }
+  function dispose(obj) {
+    if (!obj) return;
+    obj.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose());
+    });
+    if (obj.parent) obj.parent.remove(obj);
+  }
+  function clearAll(V) {
+    V.root.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose());
+    });
+    V.root.clear();
+  }
+  // Runs the legacy builder into a scratch root and returns its group (scaled by B.s).
+  function legacyBuild(ctx, outfit) {
+    const fakeV = { T: ctx.V.T, root: new ctx.V.T.Group(), key: '' };
+    const L = legacy(Object.assign({}, ctx, { V: fakeV }));
+    L.buildAvatar(ctx.profile, outfit);
+    const g = fakeV.root.children[0];
+    fakeV.root.remove(g);
+    return { g, L };
+  }
+
+  /* ---------- body + hair ---------- */
+  function buildHair(T, g, hair) {
+    const mat = new T.MeshStandardMaterial({ color: new T.Color(hair.color), roughness: 0.72, metalness: 0, side: T.DoubleSide });
+    const hc = new T.Vector3(0, 1.645, 0.005);
+    const add = (geo, pos, scale, rotX) => {
+      const m = new T.Mesh(geo, mat); m.position.copy(hc).add(pos); m.scale.set(scale[0], scale[1], scale[2]);
+      if (rotX) m.rotation.x = rotX; m.name = 'vy-hair'; g.add(m); return m;
+    };
+    // cap: upper hemisphere tilted back so the hairline sits high at the front and low at the back
+    add(new T.SphereGeometry(0.113, 32, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), new T.Vector3(0, 0.006, -0.008), [0.93, 1.12, 1.0], -0.32);
+    if (hair.style === 'medium' || hair.style === 'long') {
+      // back of the head, down past the ears
+      add(new T.SphereGeometry(0.116, 32, 16, Math.PI, Math.PI, 0, Math.PI * 0.8), new T.Vector3(0, 0, -0.006), [0.95, 1.12, 1.02]);
+    }
+    if (hair.style === 'long') {
+      add(new T.CylinderGeometry(0.098, 0.118, 0.26, 28, 1, true, Math.PI * 0.55, Math.PI * 0.9), new T.Vector3(0, -0.15, -0.02), [0.98, 1, 0.82]);
+    }
+    if (hair.style === 'bun') add(new T.SphereGeometry(0.046, 18, 12), new T.Vector3(0, 0.105, -0.075), [1, 0.9, 1]);
+  }
+  function buildBodyGroup(ctx, E) {
+    const { g, L } = legacyBuild(ctx, EMPTY);
+    E.B = L.bodyModel(ctx.profile);
+    buildHair(ctx.V.T, g, hairOf(ctx));
+    g.name = 'vy-body';
+    return g;
+  }
+
+  /* ---------- companions: the other outfit items, unchanged legacy geometry ---------- */
+  function buildCompanions(ctx, E, tgt) {
+    const T = ctx.V.T, out = new T.Group();
+    out.scale.setScalar(E.B.s); out.name = 'vy-companions';
+    const info = { top: null, bottom: null };
+    for (const c of ctx.CATS) {
+      if (c === tgt.slot) continue;
+      const it = ctx.getItem(ctx.outfit[c]);
+      if (!it) continue;
+      if (tgt.kind === 'dress' && c === 'bottom') continue; // a dress hides the bottom, like the legacy builder
+      const o = Object.assign({}, EMPTY); o[c] = ctx.outfit[c];
+      const { g } = legacyBuild(ctx, o);
+      const skin = g.children[0] && g.children[0].material;
+      const moved = [];
+      g.children.slice().forEach((m) => {
+        if (m.material === skin) { if (m.geometry) m.geometry.dispose(); }
+        else { g.remove(m); out.add(m); moved.push(m); }
+      });
+      if (skin) skin.dispose();
+      if (c === 'top' && it.sub !== 'dress') info.top = { it, inf: KNIT.includes(it.sub) ? 0.02 : 0.014, y0: KNIT.includes(it.sub) ? 0.825 : it.sub === 'shirt' ? 0.83 : 0.845 };
+      if (c === 'bottom') info.bottom = { it };
+      // Tuck the top into physics trousers/skirts: clip it at the waistband (world space).
+      if (c === 'top' && (tgt.kind === 'pants' || tgt.kind === 'skirt')) {
+        const plane = new T.Plane(new T.Vector3(0, 1, 0), -(WAIST_Y.pants - 0.004) * E.B.s);
+        const mats = new Set();
+        moved.forEach((m) => (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => mats.add(x)));
+        mats.forEach((x) => { x.clippingPlanes = [plane]; x.needsUpdate = true; });
+        if (ctx.V.renderer) ctx.V.renderer.localClippingEnabled = true;
+        info.tucked = true;
+      }
+    }
+    E.comp = info;
+    return out;
+  }
+
+  /* ---------- geometry helper: a ring-by-ring surface (rows ascending in y) ---------- */
+  function ringMesh(T, rows, N, ex, ez, mat, vfn) {
+    const P = rows.length, V = (N + 1) * P;
+    const pos = new Float32Array(V * 3), col = new Float32Array(V * 3), idx = [];
+    const out = { r: 0, c: [1, 1, 1] };
+    for (let i = 0; i <= N; i++) {
+      const th = Math.PI + (2 * Math.PI * i) / N, sn = Math.sin(th), cs = Math.cos(th);
+      for (let j = 0; j < P; j++) {
+        const row = rows[j];
+        vfn(row, th, out);
+        const r = Math.max(row.minR, Number.isFinite(out.r) ? out.r : row.minR);
+        const k = (i * P + j) * 3;
+        pos[k] = row.cx + r * sn * ex; pos[k + 1] = row.y; pos[k + 2] = row.cz + r * cs * ez;
+        col[k] = out.c[0]; col[k + 1] = out.c[1]; col[k + 2] = out.c[2];
+      }
+    }
+    for (let i = 0; i < N; i++) for (let j = 0; j < P - 1; j++) {
+      const a = i * P + j, b = a + P, c = b + 1, d = a + 1;
+      idx.push(a, b, d, c, d, b);
+    }
+    const geo = new T.BufferGeometry();
+    geo.setIndex(idx);
+    geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new T.BufferAttribute(col, 3));
+    geo.computeVertexNormals();
+    const nr = geo.attributes.normal;
+    for (let j = 0; j < P; j++) { // close the seam
+      const a = j, b = N * P + j;
+      const x = nr.getX(a) + nr.getX(b), y = nr.getY(a) + nr.getY(b), z = nr.getZ(a) + nr.getZ(b);
+      const l = Math.hypot(x, y, z) || 1;
+      nr.setXYZ(a, x / l, y / l, z / l); nr.setXYZ(b, x / l, y / l, z / l);
+    }
+    const m = new T.Mesh(geo, mat);
+    return m;
+  }
+  // Ascending sample heights from y0 to y1, step dy, with the given exact heights inserted.
+  function heights(y0, y1, dy, extra) {
+    const s = new Set();
+    const n = Math.max(2, Math.ceil((y1 - y0) / dy));
+    for (let i = 0; i <= n; i++) s.add(+(y0 + ((y1 - y0) * i) / n).toFixed(5));
+    (extra || []).forEach((y) => { if (y > y0 && y < y1) s.add(+y.toFixed(5)); });
+    return Array.from(s).sort((a, b) => a - b);
+  }
+
+  /* ---------- the physics garment ---------- */
+  function buildGarment(ctx, E, tgt) {
+    const T = ctx.V.T, F = Vy.fabric, B = E.B, s = B.s;
+    const { EX, EZ } = ctx;
+    const p = ctx.fit.product, size = ctx.fit.size, prof = ctx.profile;
+    const fab = F.fabricFor(p);
+    const thick = Math.max(0.0001, fab.thickMm) / 1000 / s;
+    const statusMap = F.fitMapStatus(ctx.fit.rows || []);
+    const fitMap = !!ctx.fitMap;
+    const base = new T.Color(p.color || '#777777');
+    const baseRGB = [base.r, base.g, base.b];
+    const statusRGB = {};
+    Object.keys(F.STATUS_COLOR).forEach((k) => { const c = new T.Color(F.STATUS_COLOR[k]); statusRGB[k] = [c.r, c.g, c.b]; });
+    const waistY = WAIST_Y[tgt.kind];
+    const dimY = Object.assign({}, DIM_Y, { waist: waistY });
+    // Status for a garment region: its own row, else the nearest charted dim by height.
+    const statusFor = (name, y) => {
+      if (statusMap[name]) return statusMap[name];
+      const yy = y != null ? y : dimY[name];
+      let best = null, bd = Infinity;
+      Object.keys(statusMap).forEach((d) => { if (dimY[d] == null) return; const dd = Math.abs(dimY[d] - yy); if (dd < bd) { bd = dd; best = d; } });
+      return best ? statusMap[best] : 'info';
+    };
+    const ease = (ring, opts) => F.ringEase(p, size, prof, ring, Object.assign({ fab }, opts || {}));
+    const mat = new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: Math.max(0.25, (ROUGH[fab.key] ?? 0.85) - fab.sheen * 0.3),
+      metalness: 0, side: T.DoubleSide });
+    const plainMat = (status) => new T.MeshStandardMaterial({ color: fitMap ? new T.Color(F.STATUS_COLOR[status] || F.STATUS_COLOR.info) : new T.Color(p.color || '#777777'),
+      roughness: mat.roughness, metalness: 0, side: T.DoubleSide });
+    const g = new T.Group(); g.scale.setScalar(s); g.name = 'vy-garment';
+    const info = { product: p.id, size, fab, thick, rings: [], surfaces: [] };
+    g.userData.vy = info;
+    const comp = E.comp || {};
+
+    // Ring list for the torso surface: {name, y, d (radius ease, group units), strain, mode, easeCm, status}
+    const torsoRing = (name, y, opts) => {
+      const e = ease(name, opts);
+      const d = Math.max(0, e.easeCm) / 100 / (2 * Math.PI) / s;
+      const r = { name, y, d, strain: e.strain, mode: e.mode, easeCm: e.easeCm, charted: e.charted, from: e.from, status: statusFor(name, y) };
+      info.rings.push(r);
+      return r;
+    };
+    const legClear = (B.hx + 0.006 + Math.max(0.058, B.hr * 0.46) + 0.03) / EX;
+    const hang = fab.stiff < 0.6;
+
+    // Builds one torso surface from y0 to y1. under(y): extra radius from layers underneath.
+    function torso(rings, y0, y1, opts) {
+      const o = opts || {};
+      const under = o.under || (() => 0);
+      const rs = rings.slice().sort((a, b) => b.y - a.y); // top first
+      const dAt = (y) => {
+        if (y >= rs[0].y) { const t = clamp((y - rs[0].y) / Math.max(0.001, y1 - rs[0].y), 0, 1); return rs[0].d * lerp(1, 0.25, t); }
+        for (let i = 1; i < rs.length; i++) if (y >= rs[i].y) { const t = (y - rs[i].y) / (rs[i - 1].y - rs[i].y); return lerp(rs[i].d, rs[i - 1].d, t); }
+        return rs[rs.length - 1].d;
+      };
+      const strainAt = (y) => { let st = 0, ry = null; rs.forEach((r) => { const w = clamp(1 - Math.abs(y - r.y) / 0.07, 0, 1); if (r.strain * w > st) { st = r.strain * w; ry = r.y; } }); return { st, ry }; };
+      const regionAt = (y) => { let best = rs[0], bd = Infinity; rs.forEach((r) => { const dd = Math.abs(r.y - y); if (dd < bd) { bd = dd; best = r; } }); return best; };
+      const minAt = (y) => B.rAt(y) + under(y) + thick;
+      const raw = (y) => minAt(y) + dAt(y);
+      // Free-hanging below a height: cloth rests on the high points above and falls straight.
+      const STEP = 0.004, grid = [], runMax = [];
+      for (let y = y1, k = 0; y >= y0 - STEP; y -= STEP, k++) { grid.push(y); runMax.push(Math.max(k ? runMax[k - 1] : 0, raw(y))); }
+      const skirtTop = o.skirtTop != null ? o.skirtTop : -1;
+      const flare = o.flare || 0;
+      const nominal = (y) => {
+        let r = raw(y);
+        const k = clamp(Math.floor((y1 - y) / STEP), 0, runMax.length - 1);
+        if (hang && y < (o.hangFrom != null ? o.hangFrom : DIM_Y.chest)) r = Math.max(r, runMax[k]);
+        if (y < skirtTop) {
+          // below the waist: hang from the hip high point, clear the legs, flare to the hem
+          const hk = clamp(Math.floor((y1 - Math.min(y, DIM_Y.hip)) / STEP), 0, runMax.length - 1);
+          const hangR = Math.max(r, y < DIM_Y.hip ? runMax[hk] : r);
+          const w = smooth((skirtTop - y) / Math.max(0.01, skirtTop - 0.8));
+          const t = clamp((skirtTop - y) / Math.max(0.01, skirtTop - y0), 0, 1);
+          r = Math.max(hangR, lerp(hangR, legClear, w)) * (1 + flare * Math.pow(t, 1.3));
+        }
+        if (o.rib && y < y0 + 0.028) { const t = 1 - (y - y0) / 0.028; r = lerp(r, Math.max(minAt(y) + 0.002, r - 0.006), smooth(t)); }
+        return Math.max(r, minAt(y));
+      };
+      const ys = heights(y0, y1, 0.008, rings.map((r) => r.y));
+      const rows = ys.map((y) => {
+        const reg = regionAt(y), st = strainAt(y);
+        return { y, cx: 0, cz: 0, minR: minAt(y), bodyR: B.rAt(y), thick, r: nominal(y), region: reg.name, status: reg.status, strain: st.st, ringY: st.ry };
+      });
+      const vfn = surfaceShader(rows, o.whisker ? null : null);
+      const m = ringMesh(T, rows, N_TORSO, EX, EZ, mat, vfn);
+      m.name = 'vy-torso';
+      m.userData.vy = { kind: 'torso', ex: EX, ez: EZ, rows, y0, y1, thick, at: (y) => ({ r: nominal(y), bodyR: B.rAt(y), min: minAt(y), thick }) };
+      info.surfaces.push(m.userData.vy);
+      g.add(m);
+      return { nominal, minAt, rows };
+    }
+
+    // Per-vertex radius and colour: folds where cloth stands off, pull lines where it is strained.
+    function surfaceShader(rows, extra) {
+      return (row, th, out) => {
+        let r = row.r;
+        const gap = row.r - row.minR;
+        let shadeF = 1;
+        if (gap > 0.0015) {
+          const fp = F.foldParams(gap * s * 100 * 2 * Math.PI, fab);
+          const amp = Math.min(fp.amp / 100 / s, gap * 0.9, row.r * 0.12);
+          const w = Math.sin(fp.count * th + 0.7);
+          r += amp * w;
+          shadeF *= 1 - 0.12 * Math.max(0, -w) * clamp(amp / 0.01, 0, 1);
+        }
+        if (row.strain > 0 && row.ringY != null) {
+          const pp = F.pullParams(row.strain);
+          const phase = ((row.y - row.ringY) * s * 100 / pp.spacingCm) * 2 * Math.PI;
+          const band = Math.pow(Math.max(0, Math.cos(phase)), 6);
+          const front = 0.35 + 0.65 * Math.max(0, Math.cos(th));
+          r += (pp.amp / 100 / s) * band * front;
+          shadeF *= 1 - pp.darken * band * front;
+        }
+        if (extra) shadeF *= extra(row, th);
+        out.r = r;
+        if (fitMap) out.c = statusRGB[row.status] || statusRGB.info;
+        else {
+          if (shadeF > 1) { const t = Math.min(1, shadeF - 1); out.c = [lerp(baseRGB[0], 1, t), lerp(baseRGB[1], 1, t), lerp(baseRGB[2], 1, t)]; }
+          else out.c = [baseRGB[0] * shadeF, baseRGB[1] * shadeF, baseRGB[2] * shadeF];
+        }
+      };
+    }
+    const v3 = (x, y, z) => new T.Vector3(x, y, z);
+    const up = new T.Vector3(0, 1, 0);
+    const orient = (m, a, b) => { const d = new T.Vector3().subVectors(b, a); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(up, d.normalize()); return m; };
+    const tube = (a, b, ra, rb, m) => orient(new T.Mesh(new T.CylinderGeometry(rb, ra, a.distanceTo(b), 22, 1, true), m), a, b);
+    const ball = (c, r, m) => { const x = new T.Mesh(new T.SphereGeometry(r, 20, 14), m); x.position.copy(c); return x; };
+    const ringT = (r, y, tubeR, m) => { const x = new T.Mesh(new T.TorusGeometry(r, tubeR, 8, 64), m); x.rotation.x = Math.PI / 2; x.position.y = y; x.scale.set(EX, EZ, 1); return x; };
+    const cuff = (a, b, r, m, t) => { const x = new T.Mesh(new T.TorusGeometry(r, t || 0.009, 8, 28), m); x.position.copy(b); x.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3().subVectors(b, a).normalize()); return x; };
+    const J = {};
+    for (const sd of [1, -1]) {
+      const k = sd > 0 ? 'r' : 'l';
+      J[k] = { sd, S: v3(sd * B.sx, 1.382, 0), E: v3(sd * (B.sx + 0.066), 1.1, 0), W: v3(sd * (B.sx + 0.108), 0.84, 0.03),
+        H: v3(sd * B.hx, 0.865, 0), K: v3(sd * (B.hx + 0.006), 0.475, 0.012), A: v3(sd * (B.hx + 0.01), 0.09, 0) };
+    }
+    const darker = (st) => fitMap ? plainMat(st) : new T.MeshStandardMaterial({ color: new T.Color(ctx.shade(p.color || '#777777', 0.8)), roughness: 0.8, metalness: 0, side: T.DoubleSide });
+
+    const underBottom = (y) => (comp.bottom ? (y <= 1.0 ? 0.019 : y < 1.035 ? 0.019 * (1 - (y - 1.0) / 0.035) : 0) : 0);
+
+    if (tgt.kind === 'pants' || tgt.kind === 'skirt') {
+      const tuck = (y) => (comp.tucked ? 0.004 * clamp((y - 0.9) / 0.1, 0, 1) : 0);
+      const rings = [torsoRing('waist', waistY), torsoRing('hip', DIM_Y.hip)];
+      let tor;
+      if (tgt.kind === 'skirt') {
+        const hipE = rings[1];
+        tor = torso(rings.concat([torsoRing('hem', 0.5)]), 0.5, waistY, { under: tuck, skirtTop: 0.97, flare: 0.2 + F.hemFlare(hipE.easeCm, fab) * 2, hangFrom: DIM_Y.hip });
+      } else {
+        tor = torso(rings, 0.785, waistY, { under: tuck });
+        buildLegs(tgt);
+      }
+      // waistband, sitting over the tucked top's edge
+      const topR = comp.top ? B.rAt(waistY) + comp.top.inf - 0.004 : 0;
+      g.add(ringT(Math.max(tor.nominal(waistY), topR) + 0.002, waistY - 0.004, 0.009, darker(statusFor('waist'))));
+      // fly stitch
+      if (tgt.kind === 'pants' && tgt.legEnd !== 'cuff') {
+        const pts = [];
+        for (let y = 0.86; y <= waistY - 0.012; y += 0.02) pts.push(v3(0.004, y, tor.nominal(y) * EZ + 0.0015));
+        if (pts.length > 1) g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 16, 0.0022, 5, false), darker(statusFor('waist'))));
+      }
+    } else if (tgt.kind === 'dress') {
+      const rings = [torsoRing('chest', DIM_Y.chest), torsoRing('waist', DIM_Y.waist), torsoRing('hip', DIM_Y.hip), torsoRing('hem', 0.42)];
+      const hipE = rings[2];
+      const tor = torso(rings, 0.42, 1.448, { skirtTop: 0.97, flare: 0.25 + F.hemFlare(hipE.easeCm, fab) * 2, hangFrom: DIM_Y.hip });
+      const chestSt = statusFor('chest'), sm = plainMat(chestSt);
+      const inf = thick + rings[0].d + 0.006;
+      g.add(ringT(0.066 + inf * 0.6, 1.447, 0.008, sm));
+      for (const k of ['l', 'r']) {
+        const j = J[k];
+        g.add(ball(v3(j.S.x * 0.95, 1.398, 0), 0.064 + inf * 0.5, sm));
+        const m = j.S.clone().lerp(j.E, 0.42); g.add(tube(j.S, m, 0.064 + inf * 0.2, 0.068 + inf * 0.2, sm));
+      }
+      g.add(ringT(tor.nominal(0.42) + 0.001, 0.42, 0.006, plainMat(statusFor('hem', 0.42))));
+      g.add(ringT(Math.max(tor.nominal(0.98)) + 0.004, 0.98, 0.008, darker(statusFor('waist'))));
+    } else {
+      // tops and outerwear
+      const y0 = tgt.y0, y1 = tgt.neck;
+      const rings = [torsoRing('chest', DIM_Y.chest), torsoRing('waist', DIM_Y.waist)];
+      if (y0 < 0.95) rings.push(torsoRing('hip', DIM_Y.hip));
+      rings.push(torsoRing('hem', y0 + 0.012));
+      const topLayer = tgt.outer && comp.top ? comp.top : null;
+      const under = (y) => Math.max(underBottom(y), topLayer && y >= topLayer.y0 - 0.015 ? topLayer.inf + 0.014 : 0) + (tgt.outer ? 0.006 : 0);
+      const tor = torso(rings, y0, y1, { under, rib: tgt.rib, skirtTop: y0 < 0.8 ? 0.82 : -1, flare: 0.08 });
+      const chestSt = statusFor('chest'), sm = plainMat(chestSt);
+      const inf = thick + rings[0].d + (tgt.outer ? 0.026 : 0.008);
+      if (tgt.outer) g.add(ringT(0.072 + inf * 0.7, 1.455, 0.016, sm));
+      else g.add(ringT(0.066 + inf * 0.6, 1.447, 0.008, sm));
+      if (tgt.rib) g.add(ringT(tor.nominal(y0 + 0.006) + 0.001, y0 + 0.006, 0.008, plainMat(statusFor('hem', y0))));
+      else g.add(ringT(tor.nominal(y0) + 0.001, y0 + 0.003, 0.005, plainMat(statusFor('hem', y0))));
+      const base0 = tgt.outer ? 0.072 : 0.064;
+      for (const k of ['l', 'r']) {
+        const j = J[k];
+        g.add(ball(v3(j.S.x * 0.95, 1.398, 0), base0 + inf * 0.5, sm));
+        if (tgt.sleeve === 'long') {
+          const w = j.W.clone().lerp(j.E, 0.06);
+          g.add(tube(j.S, j.E, base0 + inf * 0.4, base0 - 0.006 + inf * 0.3, sm)); g.add(ball(j.E, base0 - 0.006 + inf * 0.3, sm));
+          g.add(tube(j.E, w, base0 - 0.007 + inf * 0.3, base0 - 0.014 + inf * 0.3, sm));
+          if (tgt.rib) g.add(cuff(j.E, w, base0 - 0.012 + inf * 0.3, sm, 0.011));
+        } else { const m = j.S.clone().lerp(j.E, 0.42); g.add(tube(j.S, m, 0.064 + inf * 0.2, 0.068 + inf * 0.2, sm)); }
+      }
+      if (tgt.hood) {
+        const hood = new T.Mesh(new T.SphereGeometry(0.13 + inf * 0.3, 24, 16, Math.PI, Math.PI, 0, Math.PI * 0.7), sm);
+        hood.position.set(0, 1.5, -0.03); hood.scale.set(1, 0.78, 0.95); g.add(hood);
+        const cord = new T.MeshStandardMaterial({ color: new T.Color('#E9E7E2'), roughness: 0.8, metalness: 0 });
+        const fp = (x, y) => { const r = tor.nominal(y); const a = r * EX, b = r * EZ; const t = Math.min(0.98, Math.abs(x) / a); return v3(x, y, b * Math.sqrt(1 - t * t) + 0.004); };
+        for (const x of [-0.034, 0.034]) g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([fp(x, 1.42), fp(x * 1.1, 1.36), fp(x * 1.2, 1.3)]), 24, 0.004, 6, false), cord));
+      }
+      if (tgt.outer) {
+        const zip = new T.MeshStandardMaterial({ color: 0x2b2c30, metalness: 0.6, roughness: 0.35 });
+        const pts = []; for (let y = Math.max(y0, 0.82) + 0.01; y <= 1.44; y += 0.02) pts.push(v3(0, y, tor.nominal(y) * EZ + 0.004));
+        if (pts.length > 1) g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 48, 0.006, 6, false), zip));
+      }
+      if (tgt.puffer) [0.9, 1.0, 1.1, 1.2, 1.3].filter((y) => y > y0).forEach((y) => g.add(ringT(tor.nominal(y) + 0.003, y, 0.007, darker(statusFor('chest', y)))));
+    }
+
+    function buildLegs(spec) {
+      const thighR = Math.max(0.058, B.hr * 0.46);
+      const thighCm = 2 * Math.PI * thighR * s * 100;
+      const te = ease('thigh', { bodyCm: thighCm });
+      const he = ease('hem', { bodyCm: 2 * Math.PI * 0.05 * s * 100 });
+      info.rings.push({ name: 'thigh', y: 0.8, d: Math.max(0, te.ratio) * thighR, strain: te.strain, mode: te.mode, easeCm: te.easeCm, from: te.from, status: statusFor('thigh', 0.8) });
+      const dT = Math.max(0, te.ratio) * thighR, dH = Math.max(0, he.ratio) * 0.05;
+      const chart = p.chart[size] || {};
+      let hemY = 0.13;
+      if (spec.legEnd === 'short') hemY = 0.865 + (0.475 - 0.865) * 0.58;
+      else if (typeof chart.inseam === 'number' && prof && prof.inseam > 0) {
+        const bodyIn = Math.round((prof.inseam / 2.54) * 10) / 10;
+        hemY = clamp(0.13 - ((chart.inseam - bodyIn) * 2.54) / 100 / s, 0.06, 0.32);
+      }
+      info.hemY = hemY;
+      info.rings.push({ name: 'hem', y: hemY, d: dH, strain: he.strain, mode: he.mode, easeCm: he.easeCm, from: he.from,
+        status: statusMap.inseam || statusFor('hem', hemY) });
+      const lowerSt = statusMap.inseam || statusFor('thigh', 0.8);
+      const upperSt = statusFor('thigh', 0.8);
+      for (const k of ['l', 'r']) {
+        const j = J[k], sd = j.sd;
+        const Ky = j.K.y;
+        const center = (y) => {
+          if (y >= j.H.y) return [j.H.x, j.H.z];
+          if (y >= Ky) { const t = (j.H.y - y) / (j.H.y - Ky); return [lerp(j.H.x, j.K.x, t), lerp(j.H.z, j.K.z, t)]; }
+          const t = clamp((Ky - y) / (Ky - j.A.y), 0, 1); return [lerp(j.K.x, j.A.x, t), lerp(j.K.z, j.A.z, t)];
+        };
+        const legBody = (y) => (y >= Ky ? thighR : Math.max(0.05, Math.sqrt(Math.max(0, thighR * thighR - (Ky - y) * (Ky - y)))));
+        const Gk = thighR + thick + dT;
+        const hemTarget = spec.legEnd === 'cuff' ? 0.05 + thick + 0.004 : spec.legEnd === 'short' ? Gk + 0.004 : Math.max(0.05 + thick + dH + 0.008, Gk * 0.84);
+        const nominal = (y) => {
+          const mn = legBody(y) + thick;
+          if (y >= Ky || spec.legEnd === 'short') {
+            if (spec.legEnd === 'short') { const t = clamp((j.H.y - y) / (j.H.y - hemY), 0, 1); return Math.max(mn + dT, lerp(Gk, hemTarget, t)); }
+            return mn + dT;
+          }
+          const t = clamp((Ky - y) / Math.max(0.01, Ky - hemY), 0, 1);
+          return Math.max(mn + dH, lerp(Gk, hemTarget, smooth(t)));
+        };
+        const ys = heights(hemY, 0.92, 0.01, [0.8, Ky]);
+        const strainAt = (y) => {
+          const a = te.strain * clamp(1 - Math.abs(y - 0.8) / 0.12, 0, 1);
+          return a > 0 ? { st: a, ry: 0.8 } : { st: 0, ry: null };
+        };
+        const rows = ys.map((y) => {
+          const [cx, cz] = center(y); const st = strainAt(y);
+          return { y, cx, cz, minR: legBody(y) + thick, bodyR: legBody(y), thick, r: nominal(y), region: y >= Ky ? 'thigh' : 'lower',
+            status: y >= Ky ? upperSt : lowerSt, strain: st.st, ringY: st.ry };
+        });
+        // whiskers: faded streaks on the front of the upper thigh, rising toward the crotch (denim only)
+        const denim = fab.key === 'denim' || fab.key === 'stretch_denim';
+        const whisk = denim && spec.legEnd === 'straight' ? (row, th) => {
+          if (row.y < 0.74 || row.y > 0.9 || Math.cos(th) < 0.1) return 1;
+          const inner = -sd * Math.sin(th);
+          if (inner < -0.35) return 1;
+          let w = 0;
+          for (let q = 0; q < 4; q++) { const ly = 0.775 + 0.022 * q + 0.028 * inner; w += Math.exp(-Math.pow((row.y - ly) / 0.0035, 2)); }
+          return 1 + 0.32 * Math.min(1, w) * Math.cos(th);
+        } : null;
+        const m = ringMesh(T, rows, N_LEG, 1, 1, mat, surfaceShader(rows, whisk));
+        m.name = 'vy-leg-' + k;
+        m.userData.vy = { kind: 'leg', ex: 1, ez: 1, rows, y0: hemY, y1: 0.92, thick,
+          at: (y) => { const [cx, cz] = center(y); return { r: nominal(y), bodyR: legBody(y), min: legBody(y) + thick, thick, cx, cz }; } };
+        info.surfaces.push(m.userData.vy);
+        g.add(m);
+        if (spec.legEnd === 'cuff') {
+          const [cx, cz] = center(hemY);
+          const c = cuff(v3(cx, hemY + 0.05, cz), v3(cx, hemY, cz), hemTarget, plainMat(lowerSt), 0.012);
+          g.add(c);
+        }
+      }
+    }
+    return g;
+  }
+
+  let stats = { path: null, ms: 0, rebuilt: null };
+  function syncEngine(ctx, tgt) {
+    const V = ctx.V;
+    const K = engineKeys(ctx, tgt);
+    if (K.full === V.key) return false;
+    const t0 = now();
+    let E = V._vy;
+    const full = V.key === '' || !E || E.bodyKey !== K.bodyKey || !E.bodyG || E.bodyG.parent !== V.root;
+    if (full) {
+      clearAll(V);
+      E = V._vy = { bodyKey: K.bodyKey };
+      E.bodyG = buildBodyGroup(ctx, E);
+      V.root.add(E.bodyG);
+    }
+    if (full || E.compKey !== K.compKey || !E.compG) {
+      dispose(E.compG);
+      E.compG = buildCompanions(ctx, E, tgt);
+      E.compKey = K.compKey;
+      V.root.add(E.compG);
+    }
+    dispose(E.garmentG);
+    E.garmentG = buildGarment(ctx, E, tgt);
+    V.root.add(E.garmentG);
+    V.key = K.full;
+    stats = { path: 'engine', ms: now() - t0, rebuilt: full ? 'all' : 'garment', kind: tgt.kind };
     return true;
   }
 
-  Vy.avatar = { legacy, key, sync };
+  // Returns true when it rebuilt.
+  function sync(ctx) {
+    const tgt = physicsTarget(ctx);
+    if (tgt) return syncEngine(ctx, tgt);
+    const k = key(ctx);
+    if (k === ctx.V.key) return false;
+    const t0 = now();
+    ctx.V.key = k;
+    ctx.V._vy = null;
+    legacy(ctx).buildAvatar(ctx.profile, ctx.outfit);
+    stats = { path: 'legacy', ms: now() - t0, rebuilt: 'all' };
+    return true;
+  }
+
+  /* ---------- Fit screen controls: fit map toggle + legend, and the Look sheet (hair) ---------- */
+  const LEGEND = [['good', 'Fits'], ['snug', 'Snug'], ['tight', 'Tight'], ['roomy', 'Roomy']];
+  function injectFitControls(api) {
+    const doc = G.document;
+    if (!doc || !api) return;
+    const stage = doc.querySelector((Vy.ANCHORS && Vy.ANCHORS.stageFit) || '#stageFit');
+    if (!stage) return;
+    let box = stage.querySelector('.vy-fitctl');
+    if (!box) {
+      box = doc.createElement('div');
+      box.className = 'vy-fitctl';
+      const C = (Vy.fabric && Vy.fabric.STATUS_COLOR) || {};
+      box.innerHTML =
+        '<div class="vy-fitctl-row">' +
+        '<button type="button" class="vy-fitbtn" data-action="vy-look" aria-label="Change hair style and colour">Look</button>' +
+        '<button type="button" class="vy-fitbtn" data-action="fit-map" aria-pressed="false" aria-label="Fit map: colour the garment by fit">Fit map</button>' +
+        '</div>' +
+        '<div class="vy-legend" hidden role="list" aria-label="Fit map legend">' +
+        LEGEND.map(([k, l]) => '<span class="vy-legend-i" role="listitem"><i style="background:' + (C[k] || '#999') + '"></i>' + l + '</span>').join('') +
+        '</div>';
+      stage.appendChild(box);
+    }
+    const on = !!(api.state && api.state.fitMap);
+    const btn = box.querySelector('[data-action="fit-map"]');
+    btn.setAttribute('aria-pressed', String(on));
+    box.querySelector('.vy-legend').hidden = !on;
+  }
+  function lookSheet(api) {
+    return () => {
+      const h = hairOf({ hair: api.state.hair });
+      const esc = api.esc || ((x) => String(x));
+      return '<div class="vy-look"><h2 class="h2">Look</h2>' +
+        '<p class="eyebrow">Hair</p><div class="chips" role="group" aria-label="Hair style">' +
+        HAIR_STYLES.map((st) => '<button class="chip" data-action="vy-hair" data-style="' + st + '" aria-pressed="' + (h.style === st) + '">' + esc(st.charAt(0).toUpperCase() + st.slice(1)) + '</button>').join('') +
+        '</div><p class="eyebrow">Colour</p><div class="vy-swatches" role="group" aria-label="Hair colour">' +
+        HAIR_COLORS.map(([c, n]) => '<button class="vy-swatch" data-action="vy-hair-color" data-color="' + c + '" aria-label="' + esc(n) + '" aria-pressed="' + (h.color.toLowerCase() === c.toLowerCase()) + '" style="background:' + c + '"></button>').join('') +
+        '</div><button class="btn primary block" data-action="close-sheet">Done</button></div>';
+    };
+  }
+  if (Vy.onBoot) Vy.onBoot((api) => {
+    Object.assign(api.A, {
+      'fit-map': () => { api.state.fitMap = !api.state.fitMap; api.queue3D(); api.renderAll(); },
+      'vy-look': () => { if (api.openSheet) api.openSheet(lookSheet(api)); },
+      'vy-hair': (el) => { const h = hairOf({ hair: api.state.hair }); h.style = el.dataset.style; api.state.hair = hairOf({ hair: h }); api.queue3D(); if (api.refreshSheet) api.refreshSheet(); },
+      'vy-hair-color': (el) => { const h = hairOf({ hair: api.state.hair }); h.color = el.dataset.color; api.state.hair = hairOf({ hair: h }); api.queue3D(); if (api.refreshSheet) api.refreshSheet(); },
+    });
+  });
+  if (Vy.onRender) Vy.onRender(injectFitControls);
+
+  Vy.avatar = {
+    legacy, key, sync, physicsTarget, specFor, engineKeys, hairOf, HAIR_STYLES, HAIR_COLORS,
+    get stats() { return stats; },
+  };
 })(typeof window !== 'undefined' ? window : globalThis);
