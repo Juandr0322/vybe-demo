@@ -54,7 +54,8 @@ test('install flow: each step renders, the stepper tracks progress, placement mo
   const below = at(2, { placement: 'cart' });
   assert.ok(below.indexOf('ins-add') < below.indexOf('ins-vybe'), 'button sits under Add to bag');
   assert.ok(at(2).indexOf('ins-vybe') < at(2).indexOf('ins-add'), 'button sits under the size picker');
-  assert.match(at(0), /data-store="northline-denim"/);
+  assert.doesNotMatch(at(0), /Not on Shopify/, 'one thing at a time: the script tag waits for the live step');
+  assert.match(at(3), /data-store="northline-denim"/);
   assert.match(at(0), /id="vyCatSlot" hidden/);
 });
 
@@ -73,4 +74,6 @@ test('index.html: two modules with five steps each, hash deep links, shopper tab
   assert.match(html, /const VTABS=\[\['shop','Shop'\],\['size','My size'\],\['closet','Closet'\],\['me','Me'\]\];/);
   assert.match(html, /id="screen-home"/);
   assert.match(html, /href="css\/modules.css"/);
+  assert.match(html, /id="coach"/);
+  assert.match(html, /function coachSteps\(\)/);
 });

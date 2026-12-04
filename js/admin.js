@@ -168,7 +168,7 @@
       <div class="ins-listing">
         <span class="ins-icon" aria-hidden="true">V</span>
         <div class="ins-l-main"><p class="adm-sub-t">Shopify App Store · Apparel</p><h2>Vybe Fit: size and fit for clothing</h2>
-          <p>Shoppers scan once and get their size on every product, with a 3D preview and a plain reason. Cut size returns.</p>
+          <p>Shoppers get their size on every product in one tap. Fewer size returns.</p>
           <ul class="ins-facts"><li><b>Free</b> to install</li><li>Plans from <b>$99/mo</b></li><li>Works with any Online Store 2.0 theme</li></ul></div>
         <button type="button" class="adm-btn primary" data-action="ins-next">Add app</button>
       </div>`;
@@ -211,11 +211,11 @@
       <p class="adm-lead">About 5 minutes. No code, no developer.</p>
       ${stepper}
       ${body}
-      <section class="adm-card ins-other" aria-labelledby="insOtherT">
+      ${st < 3 ? "" : `<section class="adm-card ins-other" aria-labelledby="insOtherT">
         <h2 id="insOtherT">Not on Shopify?</h2>
         <p class="adm-muted">Any website can add Vybe with one line before <code>&lt;/body&gt;</code>. WooCommerce and BigCommerce apps are next.</p>
         <pre class="ins-code"><code>&lt;script src="https://cdn.vybe.example/fit.js" data-store="${esc(store.toLowerCase().replace(/[^a-z0-9]+/g, "-"))}" defer&gt;&lt;/script&gt;</code></pre>
-      </section>
+      </section>`}
       <div id="vyCatSlot" hidden></div>`;
   }
 
@@ -234,32 +234,20 @@
     const { d, m, s, r } = M;
     const rows = returnReasons(m);
     const max = Math.max(...rows.map((x) => x.before), 1);
-    const perMonth = spread(m.returns, s.map(() => 1));
-    const bmax = Math.max(...perMonth, 1);
     const after = m.returns - m.avoided;
-    const bars = s.map((x, i) => {
-      const b = perMonth[i], a = b - x.avoided;
-      return `<li title="${x.label}: ${fmtN(b)} before, ${fmtN(a)} with Vybe"><span class="rt-col"><i class="rt-b" style="height:${(b / bmax) * 100}%"></i><i class="rt-a" style="height:${(a / bmax) * 100}%"></i></span><span class="rt-m">${x.label}</span></li>`;
-    }).join("");
     return `
       <div class="adm-title"><h1>Returns</h1><span class="adm-badge" title="Made-up numbers for a sample brand">Sample numbers</span></div>
-      <section class="adm-card adm-strip" aria-label="Returns, last 12 months">
+      <section class="adm-card adm-strip rt-strip" aria-label="Returns, last 12 months">
         <div class="adm-metric"><div class="adm-mk">Returns before Vybe</div><div class="adm-mv">${fmtN(m.returns)}</div><div class="adm-ms">${r.beforeText} of ${fmtN(m.orders)} orders</div></div>
         <div class="adm-metric"><div class="adm-mk">Returns with Vybe</div><div class="adm-mv pos">${fmtN(after)}</div><div class="adm-ms">${r.text} return rate</div></div>
         <div class="adm-metric"><div class="adm-mk">Returns avoided</div><div class="adm-mv pos">${fmtN(m.avoided)}</div><div class="adm-ms">All of them size returns</div></div>
-        <div class="adm-metric"><div class="adm-mk">Cost per return</div><div class="adm-mv">${fmtUSD(d.costPerReturn)}</div><div class="adm-ms">Shipping, handling, resale loss</div></div>
       </section>
-      <div class="adm-grid rt-grid">
+      <div class="rt-one">
         <section class="adm-card" aria-labelledby="rtWhyT">
           <div class="adm-card-h"><div><h2 id="rtWhyT">Why items come back</h2><p class="adm-sub-t">${fmtN(m.returns)} returns a year · grey before, blue with Vybe</p></div></div>
           <ul class="rt-why">${rows.map((x) => `<li><div class="rt-why-h"><b>${x.name}</b>${x.size ? '<span class="adm-status good">Size</span>' : ""}<span class="rt-why-n">${fmtN(x.before)}${x.after !== x.before ? ` → <b class="pos">${fmtN(x.after)}</b>` : ""}</span></div>
             <div class="rt-why-bar" role="img" aria-label="${x.name}: ${fmtN(x.before)} before, ${fmtN(x.after)} with Vybe"><i class="rt-b" style="width:${(x.before / max) * 100}%"></i><i class="rt-a" style="width:${(x.after / max) * 100}%"></i></div></li>`).join("")}</ul>
           <p class="adm-muted">${Math.round((REASONS.filter((x) => x[2]).reduce((t, x) => t + x[1], 0)) * 100)}% of clothing returns are about size. That is the part Vybe goes after.</p>
-        </section>
-        <section class="adm-card" aria-labelledby="rtMonT">
-          <div class="adm-card-h"><div><h2 id="rtMonT">Returns by month</h2><p class="adm-sub-t">Before Vybe vs with Vybe</p></div></div>
-          <ol class="rt-bars" aria-label="Returns each month, before and with Vybe">${bars}</ol>
-          <ul class="adm-legend"><li><i class="rt-sw b"></i>Before Vybe</li><li><i class="rt-sw a"></i>With Vybe</li></ul>
         </section>
       </div>
       <div id="vyCatSlot" hidden></div>`;
@@ -355,14 +343,13 @@
         </table>
       </section>
 
-      <section class="adm-card" aria-labelledby="admHowT">
-        <h2 id="admHowT">How these numbers work</h2>
+      <details class="adm-card adm-how" aria-labelledby="admHowT">
+        <summary><h2 id="admHowT">How these numbers work</h2></summary>
         <ol class="adm-steps">${steps.map((t) => `<li>${t}</li>`).join("")}</ol>
         <p class="adm-muted">Sample numbers for a made-up brand with ${salesShort} a year in online sales.</p>
-      </section>
+      </details>
 
-      <h2 class="adm-sec" id="admSizeCharts">Size charts</h2>
-      <div class="adm-catslot" id="vyCatSlot"></div>`}
+      <div id="vyCatSlot" hidden></div>`}
     </div>
   </div>
 </div>`;

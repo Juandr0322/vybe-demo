@@ -94,3 +94,54 @@ body[data-mode="business"]:is([data-view="store"],[data-view="fit"]) .demo-strip
 .rt-m{font-size:10.5px;color:#616161}
 .rt-sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .rt-sw.b{background:#C4C4C4}.rt-sw.a{background:#1F6FEB}
+
+/* guide card: one step at a time */
+.coach{position:absolute;left:10px;right:10px;z-index:35;margin-bottom:10px;background:#fff;border:1px solid #111;box-shadow:0 12px 32px -12px rgba(0,0,0,.35);padding:12px 14px 12px;display:flex;flex-direction:column;gap:6px;max-width:560px;margin-inline:auto}
+.coach[hidden]{display:none}
+.coach.min{left:auto;right:10px;padding:0;border:0;box-shadow:none;background:none}
+.co-open{border:1px solid #111;background:#111;color:#fff;font:700 11px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;padding:10px 14px;min-height:40px;cursor:pointer}
+.co-top{display:flex;align-items:center;gap:10px}
+.co-k{font:700 10.5px var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:#6B6B6B}
+.co-dots{display:flex;gap:4px;flex:1}
+.co-dots i{width:14px;height:3px;background:#DDD}
+.co-dots i.on{background:#111}
+.co-x{border:0;background:none;font:600 12px var(--font-mono);text-transform:uppercase;letter-spacing:.06em;color:#6B6B6B;cursor:pointer;padding:6px 0 6px 6px;min-height:32px}
+.co-t{margin:0;font-family:var(--font-display);font-weight:780;font-size:19px;line-height:1.15;letter-spacing:-.01em}
+.co-d{margin:0;font-size:14px;line-height:1.45;color:#2A2A2A}
+.co-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
+.co-b,.co-n{min-height:42px;padding:0 16px;font:700 12px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;border:1px solid #111}
+.co-b{background:#fff;color:#111}
+.co-n{background:#111;color:#fff;flex:0 1 auto}
+.screen,.onboard{padding-bottom:var(--coach-h,0px)}
+body.coach-on .toast{bottom:calc(var(--coach-h,0px) + 70px)}
+body[data-mode="shopper"] .demo-fab,body[data-mode="business"] .demo-fab{display:none!important}
+.adm-how summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between}
+.adm-how summary::after{content:"Show";font-size:12px;font-weight:650;color:#616161}
+.adm-how[open] summary::after{content:"Hide"}
+.adm-how summary h2{margin:0}
+.adm-how[open] summary{margin-bottom:10px}
+.rt-one{display:block;margin-bottom:16px}
+
+/* phones: less on screen at once */
+@container adm (max-width:720px){
+  .ins-steps{grid-template-columns:repeat(4,1fr);gap:4px}
+  .ins-steps li{flex-direction:column;align-items:center;text-align:center;gap:4px;padding:8px 4px}
+  .ins-steps li small{display:none}
+  .ins-steps li b{font-size:11px;line-height:1.2}
+  .ins-facts li:nth-child(3){display:none}
+  .adm-chips [data-action="adm-range"],.adm-chips [data-action="adm-export"]{display:none}
+  .rt-strip{grid-template-columns:repeat(3,1fr)!important}
+  .rt-strip .adm-metric{border:0!important;padding:4px 6px!important}
+  .rt-strip .adm-ms{display:none}
+  .rt-strip .adm-mv{font-size:22px}
+}
+
+/* laptops: the guide lives in the side panel, not over the app */
+.rail-coach{position:static;margin:0;max-width:none;box-shadow:none}
+.rail-coach.min{padding:0}
+@media (min-width:900px){
+  #coach{display:none!important}
+  .rail .steps .d,.rail .steps .time{display:none}
+  .rail .steps button{padding-block:8px}
+}
+@media (max-width:899px){.rail-coach{display:none!important}}

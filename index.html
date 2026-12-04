@@ -615,6 +615,7 @@ body[data-view="dash"] .sitehead,body[data-view="dash"] .demo-strip{display:none
     <p class="rail-lede">Your exact size at any online store, plus outfits from clothes you already own. Shoppers buy the right size. Brands get fewer returns.</p>
     <div class="modesw" id="railMode" role="group" aria-label="Demo view"></div>
     <div class="eyebrow" id="railEyebrow">Demo path · about 3 minutes · keys 1–5, R</div>
+    <div class="coach rail-coach" id="railCoach" hidden></div>
     <ol class="steps" id="railSteps"></ol>
     <div><button class="btn sm" data-action="reset">Reset demo</button></div>
     <div class="rail-qr"><img alt="QR code for juandr0322.github.io/vybe-demo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKUAAAClAQAAAAAVUAB3AAABUklEQVR42t1XMY7DMAxTL0PGPME/aT9mIAb8MecnfkJGD0FUUs3Y7cAM9RA4GUpQFCnV/MsZ9iNfm5nN51K7PW1yvFgaf/bt/P+r+QbQudnUzZbqs/shRdstzScYue8rcfMtaPbi7Q60tni3l1c9N+rGIqJLgCvWLXpy23OKh7onr3PwZbp8odQNtFDJDvFKQmGrEq3BZR5AbTnoc6lubH5gFN5A0HexboeNxx5Zcpi6kg4g9H1lRGZWsoj91gOSLJNaN8bIvHn5AKGcRZxcNp6YOIO6GW5a3VZGJMfOEgSl3PjzeMB0kZinegasTOX8SRV7eFG7G37LKdwdLMUOiASJ5AI3aSrHaUyuDX6L4aqeb+5XO0Zjqmf3yZ2Ls5vllO8lhARaNnVPBhpTmfFlat0ubrVHTzK+btBtRWOikuMh3hRi5wI3zgAaotywc/3gP6o3KvLyZDiLeZYAAAAASUVORK5CYII="><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><span class="rail-qr-t">Try it on your phone</span><span class="mono small muted" style="overflow-wrap:anywhere">juandr0322.github.io/vybe-demo</span></div></div>
@@ -711,6 +712,7 @@ body[data-view="dash"] .sitehead,body[data-view="dash"] .demo-strip{display:none
       <div class="ob-pad" id="obBody"></div>
     </div>
 
+    <div class="coach" id="coach" role="region" aria-label="Demo guide" aria-live="polite" hidden></div>
     <div class="backdrop" id="backdrop" data-action="close-sheet" hidden></div>
     <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Details" hidden><div class="grip"></div><div class="sheet-body" id="sheetBody"></div></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1571,6 +1573,46 @@ function renderHome(){
       <span class="hm-go">Start the business demo →</span></button>
     <p class="muted small">Sample demo. Northline Denim is a made-up store and every number is a sample. Nothing you add leaves this page.</p>`;
 }
+/* ---------- guide: one step, one sentence at a time ---------- */
+function coachSteps(){
+  if(state.mode==='business'){
+    const m=dashMath(DASH);
+    return [
+      {t:'Install in minutes',d:'Brands add Vybe from the Shopify App Store. Tap Add app to walk through it: four quick screens, no code.'},
+      {t:'Use the size chart you already have',d:'Tap Import size chart, then Try the messy sample. Vybe cleans it up and matches every size.'},
+      {t:'This is what shoppers see',d:'Every product now has a Find my size button. One tap gives the shopper their size.'},
+      {t:'Fewer returns',d:`Most clothing returns are about size. Vybe goes after those: ${dashN(m.returns)} returns a year become ${dashN(m.returns-m.avoided)}.`},
+      {t:'Money saved',d:`${dashN(m.avoided)} fewer returns saves about ${dashUSD(m.saved)} a year, ${Math.floor(m.payback)} times what Vybe costs.`,last:'Try the shopper side →'},
+    ];
+  }
+  return [
+    {t:'Scan once',d:'Vybe gets your measurements from your height and two photos. Tap Next to skip ahead with a test shopper.'},
+    {t:'Shop like you normally do',d:'This is a regular online store. Tap Find my size with Vybe on the jeans.'},
+    {t:'Your size, and why',d:'Vybe checks your measurements against this store’s size chart, picks your size, and says why in one line.'},
+    {t:'See how it fits',d:'The fit map colors the jeans on your body: green fits, red is tight.'},
+    {t:'Goes with your closet',d:'Vybe shows 3 things you already own that go with it. Nothing new to buy.',last:'See the business side →'},
+  ];
+}
+function renderCoach(){
+  const el=$('#coach');if(!el)return;
+  const on=!!state.mode;
+  el.hidden=!on;document.body.classList.toggle('coach-on',on&&!state.coachMin);
+  if(!on){document.body.style.setProperty('--coach-h','0px');const rc=$('#railCoach');if(rc)rc.hidden=true;return}
+  const S=coachSteps(),n=clamp(state.activeStep||1,1,S.length),c=S[n-1];
+  const who=state.mode==='business'?'Business':'Shopper';
+  if(state.coachMin){
+    el.className='coach min';
+    el.innerHTML=`<button class="co-open" data-action="coach-min">Guide · step ${n} of ${S.length}</button>`;
+  }else{
+    el.className='coach';
+    el.innerHTML=`<div class="co-top"><span class="co-k">${who} · step ${n} of ${S.length}</span><span class="co-dots" aria-hidden="true">${S.map((_,i)=>`<i${i<n?' class="on"':''}></i>`).join('')}</span><button class="co-x" data-action="coach-min" aria-label="Hide the guide">Hide</button></div>
+      <p class="co-t">${esc(c.t)}</p><p class="co-d">${esc(c.d)}</p>
+      <div class="co-acts">${n>1?'<button class="co-b" data-action="coach-prev">Back</button>':''}<button class="co-n" data-action="coach-next">${n<S.length?'Next step →':esc(c.last)}</button></div>`;
+  }
+  const rc=$('#railCoach');if(rc){rc.hidden=false;rc.className=el.className+' rail-coach';rc.innerHTML=el.innerHTML}
+  const tb=$('#tabbar');el.style.bottom=(tb&&!tb.hidden&&tb.offsetHeight?tb.offsetHeight:0)+'px';
+  requestAnimationFrame(()=>document.body.style.setProperty('--coach-h',(el.hidden||!el.offsetHeight?0:el.offsetHeight+12)+'px'));
+}
 function setMode(m,step){
   if(m!=='shopper'&&m!=='business')return;
   state.mode=m;
@@ -1807,7 +1849,7 @@ const HOW={
 function howSheet(k){return ()=>{const h=HOW[k];return `<div><p class="eyebrow">How it works</p><h2 class="h2">${h.t}</h2></div><ol class="howlist">${h.s.map(([b,p],i)=>`<li><span class="n">0${i+1}</span><div><b>${b}</b><p>${p}</p></div></li>`).join('')}</ol><p class="proto">${h.p}</p><button class="btn block" data-action="close-sheet">Got it</button>`}}
 /* ---------- actions ---------- */
 function setTab(t){state.tab=t;closeSheet();renderAll();const sc=document.getElementById('screen-'+t);if(sc)sc.scrollTop=0}
-function renderAll(){renderRail();renderOnboard();if(!state.obOpen)renderScreens();else renderTabbar();queue3D()}
+function renderAll(){renderRail();renderOnboard();if(!state.obOpen)renderScreens();else renderTabbar();renderCoach();queue3D()}
 function runStylist(text){
   const btn=$('#styleBtn');if(btn){btn.disabled=true;btn.innerHTML=`<span class="spin"></span>Picking from your ${state.closet.length} items…`}
   setTimeout(()=>{
@@ -1829,7 +1871,8 @@ function goStep(n){
   if(n===4||n===5){state.tab='fit';if(!state.fitItem)state.fitItem='nd-jean'}
   renderAll();
   document.querySelectorAll('.screen').forEach(s=>s.scrollTop=0);
-  if(n===5){const m=$('#fitMatch');if(m)m.scrollIntoView({behavior:reduceMotion?'auto':'smooth',block:'start'})}
+  const to=n===3?'#fitCheck':n===5?'#fitMatch':null;
+  if(to){const m=$(to);if(m)m.scrollIntoView({behavior:reduceMotion?'auto':'smooth',block:'start'})}
 }
 function bizStep(n){
   closeSheet();state.activeStep=n;state.obOpen=false;state.fitMap=false;
@@ -1858,6 +1901,9 @@ const A={
   step:el=>goStep(+el.dataset.step),
   reset:()=>{const m=state.mode;state=initialState();closeSheet();Object.keys(TEX).forEach(k=>delete TEX[k]);V.key='';if(window.Vybe&&Vybe.admin&&Vybe.admin.resetUI)Vybe.admin.resetUI();if(m)goStep(1);else renderAll();toast('Demo reset')},
   mode:el=>setMode(el.dataset.mode,1),
+  'coach-next':()=>{const S=coachSteps(),n=state.activeStep||1;if(n<S.length)goStep(n+1);else setMode(state.mode==='business'?'shopper':'business',1)},
+  'coach-prev':()=>goStep(Math.max(1,(state.activeStep||1)-1)),
+  'coach-min':()=>{state.coachMin=!state.coachMin;renderCoach()},
   home:()=>{state.mode=null;state.obOpen=false;state.tab='home';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}closeSheet();renderAll()},
   'open-demo':()=>openSheet(demoSheet),
   how:el=>openSheet(howSheet(el.dataset.k)),
