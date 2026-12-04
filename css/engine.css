@@ -6,38 +6,38 @@
 
 /* Refresh tokens, namespaced so they never override the page's own variables. */
 :root {
-  --vy-page: #F3F3F1;
+  --vy-page: #F4F2EE;
   --vy-card: #FFFFFF;
-  --vy-line: #E4E4E0;
-  --vy-ink: #121212;
-  --vy-muted: #5F5F5F;
-  --vy-accent: #2F55D4;
-  --vy-accent-soft: #EAF0FF;
-  --vy-warn-bg: #FFF1DE;
-  --vy-warn-ink: #8A4B00;
-  --vy-good: #2F7A4F;
-  --vy-bad: #B3261E;
-  --vy-roomy: #2F55D4;
-  --vy-radius: 24px;
-  --vy-radius-lg: 28px;
+  --vy-line: #E5E5E5;
+  --vy-ink: #000000;
+  --vy-muted: #6B6B6B;
+  --vy-accent: #000000;
+  --vy-accent-soft: #F4F2EE;
+  --vy-warn-bg: #FCEFDF;
+  --vy-warn-ink: #7A3E00;
+  --vy-good: #000000;
+  --vy-bad: #7A3E00;
+  --vy-roomy: #6B6B6B;
+  --vy-radius: 0;
+  --vy-radius-lg: 0;
   --vy-touch: 44px;
 }
 
 /* Shared components for the engine screens. */
-.vy-card { background: var(--vy-card); border: 1px solid var(--vy-line); border-radius: var(--vy-radius); padding: 16px; color: var(--vy-ink); }
+.vy-card { background: var(--vy-card); border: 1px solid var(--vy-line); border-radius: 0; padding: 16px; color: var(--vy-ink); }
 .vy-muted { color: var(--vy-muted); }
-.vy-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 4px 12px; border-radius: 999px; font: 600 12px/1.2 var(--font-mono, ui-monospace, monospace); background: var(--vy-accent-soft); color: var(--vy-accent); }
+.vy-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 4px 12px; border-radius: 0; font: 600 12px/1.2 var(--font-mono, ui-monospace, monospace); background: var(--vy-accent-soft); color: var(--vy-accent); }
 .vy-pill.warn { background: var(--vy-warn-bg); color: var(--vy-warn-ink); }
-.vy-pill.good { background: #E7F3EC; color: var(--vy-good); }
-.vy-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--vy-touch); min-width: var(--vy-touch); padding: 0 18px; border-radius: 999px; border: 1px solid var(--vy-line); background: var(--vy-card); color: var(--vy-ink); font: 600 15px var(--font-body, system-ui, sans-serif); cursor: pointer; }
-.vy-btn.primary { background: #121212; border-color: #121212; color: #FFFFFF; }
+.vy-pill.good { background: #F4F2EE; color: var(--vy-good); }
+.vy-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--vy-touch); min-width: var(--vy-touch); padding: 0 18px; border-radius: 0; border: 1px solid var(--vy-line); background: var(--vy-card); color: var(--vy-ink); font: 600 15px var(--font-body, system-ui, sans-serif); cursor: pointer; }
+.vy-btn.primary { background: #000000; border-color: #000000; color: #FFFFFF; }
 .vy-btn.block { width: 100%; }
 .vy-btn:focus-visible { outline: 2px solid var(--vy-accent); outline-offset: 2px; }
 
 /* ---------- D: quality of life (units toggle, camera views, loading placeholder) ---------- */
 /* in | cm toggle, top-right of the Store header and the Fit header. */
 .vy-has-units { position: relative; }
-.vy-units { position: absolute; top: 0; right: 0; display: inline-flex; border: 1px solid var(--vy-line); border-radius: 999px; background: var(--vy-card); overflow: hidden; z-index: 1; }
+.vy-units { position: absolute; top: 0; right: 0; display: inline-flex; border: 1px solid var(--vy-line); border-radius: 0; background: var(--vy-card); overflow: hidden; z-index: 1; }
 .vy-units button { min-height: var(--vy-touch); min-width: var(--vy-touch); padding: 0 14px; border: 0; background: transparent; color: var(--vy-muted); font: 600 13px var(--font-mono, ui-monospace, monospace); cursor: pointer; }
 .vy-units button + button { border-left: 1px solid var(--vy-line); }
 .vy-units button[aria-pressed="true"] { background: var(--vy-ink); color: #FFFFFF; }
@@ -45,8 +45,8 @@
 
 /* Front / Side / Back: in the toolbar below the Fit stage (#vyFitTools), next to Look / Fit map. */
 .vy-cam { display: flex; gap: 6px; }
-.vy-cambtn { min-height: var(--vy-touch); min-width: var(--vy-touch); padding: 0 12px; border-radius: 999px; border: 1px solid var(--vy-line); background: var(--vy-card); color: var(--vy-ink);
-  font: 600 13px var(--font-body, system-ui, sans-serif); cursor: pointer; box-shadow: 0 1px 2px rgba(0, 0, 0, .06); }
+.vy-cambtn { min-height: var(--vy-touch); min-width: var(--vy-touch); padding: 0 12px; border-radius: 0; border: 1px solid var(--vy-line); background: var(--vy-card); color: var(--vy-ink);
+  font: 600 13px var(--font-body, system-ui, sans-serif); cursor: pointer;  }
 .vy-cambtn[aria-pressed="true"] { background: var(--vy-ink); border-color: var(--vy-ink); color: #FFFFFF; }
 .vy-cambtn:focus-visible { outline: 2px solid var(--vy-accent); outline-offset: 2px; }
 body:not(.has-3d) .vy-cam { display: none; }
@@ -56,10 +56,21 @@ body:not(.has-3d) .vy-cam { display: none; }
 body:not(.has-3d):not(.no-3d) .stage .msg.loading { align-content: end; padding-bottom: 18px; color: var(--vy-muted); }
 body:not(.has-3d):not(.no-3d) .stage .msg.loading::before {
   content: ""; position: absolute; left: 0; right: 0; top: 10%; bottom: 22%; pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 220'%3E%3Cg fill='%23C9CCD3'%3E%3Ccircle cx='50' cy='22' r='15'/%3E%3Cpath d='M28 44h44c9 0 15 6 16 15l5 56c1 5-6 7-8 2l-9-46-2 50 3 88c0 6-9 7-10 1l-9-80h-4l-9 80c-1 6-10 5-10-1l3-88-2-50-9 46c-2 5-9 3-8-2l5-56c1-9 7-15 16-15z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 220'%3E%3Cg fill='%23BDBDBD'%3E%3Ccircle cx='50' cy='22' r='15'/%3E%3Cpath d='M28 44h44c9 0 15 6 16 15l5 56c1 5-6 7-8 2l-9-46-2 50 3 88c0 6-9 7-10 1l-9-80h-4l-9 80c-1 6-10 5-10-1l3-88-2-50-9 46c-2 5-9 3-8-2l5-56c1-9 7-15 16-15z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
   animation: vy-pulse 1.4s ease-in-out infinite alternate;
 }
 @keyframes vy-pulse { from { opacity: .35; } to { opacity: .85; } }
 @media (prefers-reduced-motion: reduce) {
   body:not(.has-3d):not(.no-3d) .stage .msg.loading::before { animation: none; opacity: .6; }
 }
+
+/* Store design v3: engine controls in the black and white store style. */
+.vy-btn, .vy-cambtn, .vy-fitbtn, .vy-units button, .vyq-chip, .vyq-sil, .vyq-cell .k, .vy-cat-back {
+  font-family: var(--font-body); letter-spacing: .08em; text-transform: uppercase; font-size: 11.5px; font-weight: 700;
+}
+.vy-cambtn, .vy-fitbtn { border-color: #000000; }
+.vy-units { border-color: #000000; }
+.vy-units button { color: #000000; }
+.vy-legend { font-family: var(--font-body); text-transform: uppercase; letter-spacing: .06em; font-size: 10.5px; }
+.vy-pill { text-transform: uppercase; letter-spacing: .06em; }
+.vyq-tag { text-transform: uppercase; letter-spacing: .06em; }

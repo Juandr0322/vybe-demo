@@ -1,7 +1,7 @@
 /* Engine styles, workstream catalog (brand size-chart import). Loaded by css/engine.css. */
 
 /* Products card on the brand dashboard */
-.vy-cat { display: flex; flex-direction: column; gap: 12px; border-radius: var(--vy-radius); }
+.vy-cat { display: flex; flex-direction: column; gap: 12px; border-radius: 0; }
 .vy-cat-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .vy-cat .vy-muted.small, .vy-cat-sheet .vy-muted.small { margin: 0; }
 .vy-cat-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--vy-line); }
@@ -9,16 +9,16 @@
 .vy-cat-li { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .vy-cat-li b { overflow-wrap: anywhere; }
 .vy-cat-remove { flex: 0 0 auto; padding: 0 14px; font-size: 13px; }
-.vy-cat-empty { padding: 12px 14px; border: 1px dashed var(--vy-line); border-radius: 16px; }
+.vy-cat-empty { padding: 12px 14px; border: 1px dashed var(--vy-line); border-radius: 0; }
 .vy-cat-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .vy-cat-two .vy-btn { padding: 0 10px; font-size: 13.5px; white-space: normal; text-align: center; line-height: 1.2; }
 
 /* Import sheet (fits the ~390px phone frame) */
 .vy-cat-sheet { display: flex; flex-direction: column; gap: 12px; min-width: 0; max-width: 100%; }
 .vy-cat-sheet .h2 { margin-top: 4px; }
-.vy-cat-file { position: relative; overflow: hidden; }
+.vy-cat-file { position: relative; overflow: hidden; min-height: 46px; }
 .vy-cat-file:focus-within { outline: 2px solid var(--vy-accent); outline-offset: 2px; }
-.vy-cat-hide { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.vy-cat-hide { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); opacity: 0; cursor: pointer; }
 .vy-cat-excel { margin-top: -4px !important; text-align: center; }
 .vy-cat-file.busy { opacity: .7; pointer-events: none; }
 /* Sheet picker for workbooks with several sheets */
@@ -32,34 +32,34 @@
 .vy-cat-field { display: flex; flex-direction: column; gap: 6px; }
 .vy-cat-field > span { font-size: 12px; font-weight: 650; color: var(--vy-muted); }
 .vy-cat-field textarea, .vy-cat-field input, .vy-cat-selects select {
-  width: 100%; box-sizing: border-box; min-height: var(--vy-touch); border: 1px solid var(--vy-line); border-radius: 14px;
+  width: 100%; box-sizing: border-box; min-height: var(--vy-touch); border: 1px solid var(--vy-line); border-radius: 0;
   background: var(--vy-card); color: var(--vy-ink); font: 14px/1.4 var(--font-body, system-ui, sans-serif); padding: 10px 12px;
 }
 .vy-cat-field textarea { font-family: var(--font-mono, ui-monospace, monospace); font-size: 12.5px; resize: vertical; }
 .vy-cat-field textarea:focus-visible, .vy-cat-field input:focus-visible, .vy-cat-selects select:focus-visible { outline: 2px solid var(--vy-accent); outline-offset: 1px; }
-.vy-cat-msg { margin: 0; padding: 10px 12px; border-radius: 14px; background: var(--vy-warn-bg); color: var(--vy-warn-ink); font-size: 13.5px; }
+.vy-cat-msg { margin: 0; padding: 10px 12px; border-radius: 0; background: var(--vy-warn-bg); color: var(--vy-warn-ink); font-size: 13.5px; }
 .vy-cat-samples { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--vy-line); }
 .vy-cat-samples .eyebrow { margin: 0; }
 .vy-cat-ghost { background: transparent; }
 .vy-cat-back { align-self: flex-start; min-height: var(--vy-touch); padding: 0 4px; border: 0; background: none; color: inherit; font: 600 14px var(--font-body, system-ui, sans-serif); cursor: pointer; }
-.vy-cat-note { padding: 10px 12px; border-radius: 14px; background: var(--vy-accent-soft); color: var(--vy-ink); font-size: 13px; }
+.vy-cat-note { padding: 10px 12px; border-radius: 0; background: var(--vy-accent-soft); color: var(--vy-ink); font-size: 13px; }
 
 /* Column mapping */
-.vy-cat-map { display: flex; flex-direction: column; border: 1px solid var(--vy-line); border-radius: 18px; overflow: hidden; }
+.vy-cat-map { display: flex; flex-direction: column; border: 1px solid var(--vy-line); border-radius: 0; overflow: hidden; }
 .vy-cat-maprow { display: grid; grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.6fr); align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--vy-line); }
 .vy-cat-maprow:last-child { border-bottom: 0; }
 .vy-cat-maprow.off .vy-cat-col { opacity: .55; }
 .vy-cat-col { font: 600 12.5px var(--font-mono, ui-monospace, monospace); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vy-cat-selects { display: flex; gap: 6px; min-width: 0; }
-.vy-cat-selects select { padding: 6px 8px; font-size: 13px; border-radius: 12px; min-width: 0; flex: 1 1 auto; }
+.vy-cat-selects select { padding: 6px 8px; font-size: 13px; border-radius: 0; min-width: 0; flex: 1 1 auto; }
 .vy-cat-selects select.vy-cat-unit { flex: 0 0 96px; padding-right: 4px; }
 
-.vy-cat-check { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; padding: 12px; border: 1px solid var(--vy-line); border-radius: 18px; cursor: pointer; }
-.vy-cat-check input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: #121212; }
+.vy-cat-check { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; padding: 12px; border: 1px solid var(--vy-line); border-radius: 0; cursor: pointer; }
+.vy-cat-check input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: #000000; }
 .vy-cat-check > span { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
 
 /* Preview: scrolls sideways inside its own box */
-.vy-cat-preview { max-width: 100%; overflow-x: auto; border: 1px solid var(--vy-line); border-radius: 14px; -webkit-overflow-scrolling: touch; }
+.vy-cat-preview { max-width: 100%; overflow-x: auto; border: 1px solid var(--vy-line); border-radius: 0; -webkit-overflow-scrolling: touch; }
 .vy-cat-preview:focus-visible { outline: 2px solid var(--vy-accent); outline-offset: 2px; }
 .vy-cat-preview table { border-collapse: collapse; font: 12px/1.3 var(--font-mono, ui-monospace, monospace); white-space: nowrap; }
 .vy-cat-preview th, .vy-cat-preview td { padding: 6px 10px; border-bottom: 1px solid var(--vy-line); text-align: left; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
@@ -73,14 +73,14 @@
 .vy-cat-h.bad { color: var(--vy-bad); }
 .vy-cat-h.warn { color: var(--vy-warn-ink); }
 .vy-cat-issues { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.vy-cat-issues li { padding: 8px 12px; border-radius: 12px; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+.vy-cat-issues li { padding: 8px 12px; border-radius: 0; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
 .vy-cat-issues li b { font-family: var(--font-mono, ui-monospace, monospace); font-size: 12px; margin-right: 4px; }
-.vy-cat-issues.bad li { background: #FDECEA; color: var(--vy-bad); }
+.vy-cat-issues.bad li { background: #FCEFDF; color: var(--vy-bad); }
 .vy-cat-issues.warn li { background: var(--vy-warn-bg); color: var(--vy-warn-ink); }
 .vy-cat-issues.info li { background: var(--vy-accent-soft); color: var(--vy-ink); }
 
 .vy-cat-ready ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.vy-cat-ready li { display: flex; flex-direction: column; gap: 1px; padding: 8px 12px; border: 1px solid var(--vy-line); border-radius: 14px; }
+.vy-cat-ready li { display: flex; flex-direction: column; gap: 1px; padding: 8px 12px; border: 1px solid var(--vy-line); border-radius: 0; }
 .vy-cat-sheet .vy-btn[disabled] { opacity: .45; cursor: default; }
 
 /* Products card: Edit + Remove on each row */

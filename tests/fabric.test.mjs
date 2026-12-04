@@ -117,7 +117,7 @@ test('fitMapStatus agrees with fitRows for every product x size x shopper', () =
     });
   }
   assert.equal(F.STATUS_COLOR.good, '#2F7A4F'); assert.equal(F.STATUS_COLOR.tight, '#B3261E');
-  assert.equal(F.STATUS_COLOR.roomy, '#2F55D4'); assert.equal(F.STATUS_COLOR.snug, '#C98A1B');
+  assert.equal(F.STATUS_COLOR.roomy, '#6B6B6B'); assert.equal(F.STATUS_COLOR.snug, '#C98A1B');
 });
 
 test('size picks unchanged: test shopper gets 32 / L / M after fabricFor', () => {

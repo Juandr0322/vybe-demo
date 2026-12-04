@@ -55,7 +55,7 @@
   };
   const STATUS_COLOR = {
     good: '#2F7A4F', snug: '#C98A1B', short: '#C98A1B', long: '#C98A1B',
-    tight: '#B3261E', roomy: '#2F55D4', info: '#9A9A9A',
+    tight: '#B3261E', roomy: '#6B6B6B', info: '#9A9A9A',
   };
 
   function materialKey(m) {
