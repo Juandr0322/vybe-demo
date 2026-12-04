@@ -607,12 +607,14 @@ body[data-view="dash"] .sitehead,body[data-view="dash"] .demo-strip{display:none
 </style>
 <link rel="stylesheet" href="css/engine.css">
 <link rel="stylesheet" href="css/admin.css">
+<link rel="stylesheet" href="css/modules.css">
 
 <div class="shell">
   <aside class="rail" aria-label="Presenter panel">
     <div class="wordmark">VYBE</div>
     <p class="rail-lede">Your exact size at any online store, plus outfits from clothes you already own. Shoppers buy the right size. Brands get fewer returns.</p>
-    <div class="eyebrow">Demo path · about 3 minutes · keys 1–5, R</div>
+    <div class="modesw" id="railMode" role="group" aria-label="Demo view"></div>
+    <div class="eyebrow" id="railEyebrow">Demo path · about 3 minutes · keys 1–5, R</div>
     <ol class="steps" id="railSteps"></ol>
     <div><button class="btn sm" data-action="reset">Reset demo</button></div>
     <div class="rail-qr"><img alt="QR code for juandr0322.github.io/vybe-demo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKUAAAClAQAAAAAVUAB3AAABUklEQVR42t1XMY7DMAxTL0PGPME/aT9mIAb8MecnfkJGD0FUUs3Y7cAM9RA4GUpQFCnV/MsZ9iNfm5nN51K7PW1yvFgaf/bt/P+r+QbQudnUzZbqs/shRdstzScYue8rcfMtaPbi7Q60tni3l1c9N+rGIqJLgCvWLXpy23OKh7onr3PwZbp8odQNtFDJDvFKQmGrEq3BZR5AbTnoc6lubH5gFN5A0HexboeNxx5Zcpi6kg4g9H1lRGZWsoj91gOSLJNaN8bIvHn5AKGcRZxcNp6YOIO6GW5a3VZGJMfOEgSl3PjzeMB0kZinegasTOX8SRV7eFG7G37LKdwdLMUOiASJ5AI3aSrHaUyuDX6L4aqeb+5XO0Zjqmf3yZ2Ls5vllO8lhARaNnVPBhpTmfFlat0ubrVHTzK+btBtRWOikuMh3hRi5wI3zgAaotywc/3gP6o3KvLyZDiLeZYAAAAASUVORK5CYII="><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><span class="rail-qr-t">Try it on your phone</span><span class="mono small muted" style="overflow-wrap:anywhere">juandr0322.github.io/vybe-demo</span></div></div>
@@ -622,6 +624,7 @@ body[data-view="dash"] .sitehead,body[data-view="dash"] .demo-strip{display:none
   <div class="device" id="device">
     <div class="addr" aria-hidden="true"><span class="addr-dots"><i></i><i></i><i></i></span><span class="addr-url"><span class="addr-lock">&#9679;</span><span id="addrUrl">northline.example</span></span></div>
     <div class="app">
+      <div class="modebar" id="modeBar" role="group" aria-label="Demo view" hidden></div>
       <header class="sitehead" id="siteHead">
         <button class="sh-logo" data-action="open-store" aria-label="Northline home">NORTHLINE</button>
         <nav class="sh-nav" aria-label="Categories"><button data-action="open-store">WOMEN</button><button data-action="open-store">MEN</button><button data-action="open-store">DENIM</button><button data-action="open-store">NEW</button></nav>
@@ -632,8 +635,9 @@ body[data-view="dash"] .sitehead,body[data-view="dash"] .demo-strip{display:none
           <button class="demo-btn" data-action="open-demo">Demo</button>
         </div>
       </header>
-      <div class="demo-strip">Demo store · Northline is a made-up brand</div>
+      <div class="demo-strip" id="demoStrip">Demo store · Northline is a made-up brand</div>
       <main class="screens">
+        <section class="screen" id="screen-home" aria-label="Choose a view" hidden><div class="pad home" id="homeBody"></div></section>
         <section class="screen" id="screen-today" aria-label="Today"><div class="pad" id="todayBody"></div></section>
         <section class="screen" id="screen-closet" aria-label="Closet" hidden><div class="pad" id="closetBody"></div></section>
         <section class="screen" id="screen-locker" aria-label="Locker" hidden>
@@ -852,17 +856,27 @@ const OLD_STEPS=[
   {t:'Ask the stylist',d:'"Dinner date, smart casual", then thumbs down',time:'60 s'},
   {t:'Brand fit',d:'Northline jacket, sized to this body',time:'30 s'},
 ];
-const STEPS=[
-  {t:'Scan',d:'Height and two photos give your exact measurements',time:'40 s'},
-  {t:'Store',d:'A sample online store with three items',time:'20 s'},
-  {t:'Find my size',d:'One tap shows your size, and why',time:'45 s'},
-  {t:'Closet match',d:'Goes with 3 things you already own',time:'30 s'},
-  {t:'Brand dashboard',d:'What the store saves in a year',time:'40 s'},
+const STEPS_SHOP=[
+  {t:'Scan once',d:'Height and two photos give your exact measurements',time:'30 s'},
+  {t:'Shop a partner store',d:'Northline Denim, a sample store with three items',time:'15 s'},
+  {t:'Find my size',d:'One tap shows your size, and why',time:'40 s'},
+  {t:'See it on you',d:'Your avatar in that size, with a fit map',time:'30 s'},
+  {t:'Your wardrobe',d:'Goes with 3 things you already own',time:'30 s'},
 ];
+const STEPS_BIZ=[
+  {t:'Install on Shopify',d:'Add the app. The button goes on every product page, no code',time:'40 s'},
+  {t:'Import size charts',d:'Upload the chart you already have: CSV, Excel or a tech pack',time:'30 s'},
+  {t:'What shoppers see',d:'Your store with the Vybe button, live',time:'20 s'},
+  {t:'Fewer returns',d:'Returns avoided, why they happen, the new return rate',time:'30 s'},
+  {t:'Money saved',d:'Earnings, payback and the products that run small',time:'30 s'},
+];
+const MODES={shopper:{label:'Shopper view',lede:'Scan once, then know your size at any partner store, see it on your own avatar, and match it to clothes you already own.',ey:'Shopper demo · about 2 minutes · keys 1–5, R'},
+  business:{label:'Business view',lede:'Brands install Vybe on Shopify in minutes, upload the size charts they already have, and see fewer returns and the money saved.',ey:'Business demo · about 2.5 minutes · keys 1–5, R'}};
+const curSteps=()=>state.mode==='business'?STEPS_BIZ:STEPS_SHOP;
 
 function seedCloset(){return SEED.map(([id,name,cat,sub,color,colorName,material,pattern,warmth,formality,wp])=>({id,name,cat,sub,color,colorName,material,pattern,warmth,formality,waterproof:!!wp}))}
 function initialState(){return{
-  tab:'today',closet:seedCloset(),closetFilter:'all',
+  tab:'home',closet:seedCloset(),closetFilter:'all',
   outfit:{top:'t2',outerwear:'o2',bottom:'b1',shoes:'s1',accessory:null},
   slot:'top',saved:[{name:'Rainy commute',outfit:{top:'t3',outerwear:'o1',bottom:'b1',shoes:'s3',accessory:null}},{name:'Friday dinner',outfit:{top:'t5',outerwear:null,bottom:'b4',shoes:'s4',accessory:null}}],
   profile:{...TEST_SHOPPER},
@@ -871,7 +885,7 @@ function initialState(){return{
   style:{summary:'Clean basics, dark denim and mostly neutral colors.',likes:['Navy and gray','White sneakers','Dark denim'],dislikes:['Loud patterns'],
     rules:[{id:'r0',text:'No navy with black',locked:true,key:'navyblack'}],offsets:{},warmth:0,clash:false,disliked:[],ratings:14,newRule:null},
   brandTried:false,brandSize:'M',
-  obOpen:true,ob:{step:'welcome',height:TEST_SHOPPER.height,photo:null,demo:false,scanning:false},
+  mode:null,obOpen:false,ob:{step:'welcome',height:TEST_SHOPPER.height,photo:null,demo:false,scanning:false},
   fitItem:'nd-jean',fitSize:null,bag:0,
   activeStep:1,
 }}
@@ -1260,20 +1274,27 @@ function queue3D(){if(rebuildQueued)return;rebuildQueued=true;requestAnimationFr
 /* ---------- rendering ---------- */
 const TABS=[['today','Today'],['closet','Closet'],['locker','Locker'],['stylist','Stylist'],['me','Me']];
 const SHOW_TABS=true; // store build: four tabs (Shop, My size, Closet, Brand) on the store screens, phone layout only
-const VTABS=[['shop','Shop'],['size','My size'],['closet','Closet'],['brand','Brand']];
+const VTABS=[['shop','Shop'],['size','My size'],['closet','Closet'],['me','Me']];
 const VICON={
   shop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4.5 8h15l-1 13h-13z"/><path d="M8.5 8V6.5a3.5 3.5 0 0 1 7 0V8"/></svg>',
   size:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="8" width="19" height="8"/><path d="M6 8v3M9.5 8v4.5M13 8v3M16.5 8v4.5"/></svg>',
   closet:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10 5.5a2 2 0 1 1 2 2c-.7 0-.9.6-.9 1.2v.3"/><path d="M11.1 9 3 16.5h18L12.9 9a1.5 1.5 0 0 0-1.8 0Z"/></svg>',
   brand:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 20.5h17"/><path d="M6.5 17V11M11 17V6.5M15.5 17v-8M20 17v-4"/></svg>',
+  me:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></svg>',
 };
-function vtabNow(){if(state.obOpen)return '';if(state.tab==='store')return 'shop';if(state.tab==='dash')return 'brand';if(state.tab==='fit')return state.activeStep===4?'closet':'size';return ''}
+function vtabNow(){if(state.obOpen||state.mode!=='shopper')return '';if(state.tab==='store')return 'shop';if(state.tab==='fit')return 'size';if(state.tab==='closet')return 'closet';if(state.tab==='me')return 'me';return ''}
 const slug=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 function renderChrome(){
   const u=$('#addrUrl');
-  if(u)u.textContent='northline.example/'+(state.obOpen?'vybe/fit-profile':state.tab==='store'?'women/denim':state.tab==='fit'?slug(fitProduct().name):state.tab==='dash'?'admin/vybe':'');
+  if(u)u.textContent=state.tab==='home'&&!state.obOpen?'vybe.example':'northline.example/'+(state.obOpen?'vybe/fit-profile':state.tab==='store'?'women/denim':state.tab==='fit'?slug(fitProduct().name):state.tab==='dash'?'admin/vybe':'');
   const b=$('#bagCount');if(b){b.hidden=!state.bag;b.textContent=state.bag||''}
   document.body.dataset.view=state.obOpen?'scan':state.tab;
+  document.body.dataset.mode=state.mode||'home';
+  const mb=$('#modeBar');if(mb){mb.hidden=!state.mode;mb.innerHTML=modeSwitchHTML()}
+  const ds=$('#demoStrip');if(ds)ds.innerHTML=state.mode==='business'?'<span>Your store, as shoppers see it</span><button class="ds-back" data-action="biz-admin">Back to Vybe admin →</button>':'Demo store · Northline is a made-up brand';
+}
+function modeSwitchHTML(){
+  return ['shopper','business'].map(k=>`<button data-action="mode" data-mode="${k}" aria-pressed="${state.mode===k}">${k==='shopper'?'Shopper':'Business'}<span class="ms-l"> view</span></button>`).join('');
 }
 function renderTabbar(){
   const now=vtabNow();
@@ -1282,7 +1303,12 @@ function renderTabbar(){
   renderChrome();
 }
 function renderRail(){
-  $('#railSteps').innerHTML=STEPS.map((s,i)=>`<li><button data-action="step" data-step="${i+1}"${state.activeStep===i+1?' aria-current="step"':''}><span class="n">0${i+1}</span><span><span class="t">${s.t}</span><span class="d">${esc(s.d)}</span></span><span class="time">${s.time}</span></button></li>`).join('');
+  const md=MODES[state.mode];
+  $('#railMode').innerHTML=modeSwitchHTML();
+  const ld=$('.rail-lede');if(ld)ld.textContent=md?md.lede:'Your exact size at any online store, plus outfits from clothes you already own. Shoppers buy the right size. Brands get fewer returns.';
+  $('#railEyebrow').textContent=md?md.ey:'Pick a view to start the demo';
+  $('#railSteps').hidden=!md;
+  $('#railSteps').innerHTML=curSteps().map((s,i)=>`<li><button data-action="step" data-step="${i+1}"${state.activeStep===i+1?' aria-current="step"':''}><span class="n">0${i+1}</span><span><span class="t">${s.t}</span><span class="d">${esc(s.d)}</span></span><span class="time">${s.time}</span></button></li>`).join('');
 }
 function greet(){const h=new Date().getHours();return h<12?'Good morning':h<18?'Good afternoon':'Good evening'}
 function renderToday(){
@@ -1396,10 +1422,10 @@ function renderStore(){
     <div class="st-list">${STORE.products.map(stCard).join('')}</div>
     <footer class="st-foot">
       <p>${esc(STORE.brand)} is a made-up brand for this demo.</p>
-      <button class="linkbtn" data-action="open-dash">For brands: see what Vybe saves →</button>
+      <button class="linkbtn" data-action="open-dash">${state.mode==='business'?'Back to Vybe admin →':'For brands: how Vybe works for your store →'}</button>
     </footer>`;
 }
-const A_STORE={'find-size':el=>{state.fitItem=el.dataset.id;state.fitSize=null;state.activeStep=3;setTab('fit')},'open-store':()=>{state.activeStep=2;setTab('store')},'open-dash':()=>{state.activeStep=5;setTab('dash')}};
+const A_STORE={'find-size':el=>{state.fitItem=el.dataset.id;state.fitSize=null;state.activeStep=3;setTab('fit')},'open-store':()=>{state.activeStep=2;setTab('store')},'open-dash':()=>{if(state.mode==='business')goStep(1);else setMode('business',1)}};
 A_STORE['open-product']=A_STORE['find-size'];
 /* ---------- Find my size (B2B fit) ---------- */
 const fitProduct=()=>getProduct(state.fitItem)||STORE.products[0];
@@ -1468,7 +1494,7 @@ function renderFit(){
     </div>
     <div class="ft-switch"><p class="opt-l">Try another item</p>
       <div class="more">${STORE.products.map(q=>`<button class="more-i" data-action="fit-item" data-id="${esc(q.id)}" aria-pressed="${q.id===p.id}"><span class="ph">${garmentSVG(q)}</span><span class="nm">${esc(q.name)}</span><span class="pr">${money(q.price)}</span></button>`).join('')}</div></div>
-    <button class="linkbtn pdp-brand" data-action="fit-dash">For brands: see what Vybe saves →</button>`;
+    <button class="linkbtn pdp-brand" data-action="fit-dash">${state.mode==='business'?'Back to Vybe admin →':'For brands: how Vybe works for your store →'}</button>`;
 }
 function sizeGuideSheet(){const p=fitProduct();return `<div class="sg"><p class="eyebrow">${esc(p.name)}</p><h2 class="h2">Size guide</h2>${stChart(p).replace('<details class="st-chart">','<details class="st-chart" open>')}<button class="btn block" data-action="close-sheet">Close</button></div>`}
 const A_FIT={
@@ -1476,14 +1502,14 @@ const A_FIT={
   'fit-size':a=>{state.fitSize=a.dataset.size;renderFit();queue3D()},
   'fit-item':a=>{if(!getProduct(a.dataset.id))return;state.fitItem=a.dataset.id;state.fitSize=null;renderFit();renderChrome();queue3D();$('#screen-fit').scrollTop=0},
   'fit-cart':()=>{const p=fitProduct();const s=p.sizes.includes(state.fitSize)?state.fitSize:recommendSize(p,state.profile).size;state.bag++;renderChrome();toast(`Added size ${s} to bag · demo only`)},
-  'fit-dash':()=>{state.activeStep=5;setTab('dash')},
+  'fit-dash':()=>A_STORE['open-dash'](),
   'size-guide':()=>openSheet(sizeGuideSheet),
   'not-sure':()=>{const f=$('#fitCheck');if(f)f.scrollIntoView({behavior:reduceMotion?'auto':'smooth',block:'start'})},
   vtab:el=>{const k=el.dataset.vtab;
     if(k==='shop')A_STORE['open-store']();
     else if(k==='size'){state.activeStep=3;setTab('fit')}
-    else if(k==='closet')goStep(4);
-    else if(k==='brand')A_STORE['open-dash']()},
+    else if(k==='closet'){state.closetFilter='all';setTab('closet')}
+    else if(k==='me')setTab('me')},
   'sh-search':()=>toast('Search is off in this demo store'),
   'sh-account':()=>toast('Accounts are off in this demo store'),
   'sh-bag':()=>toast(state.bag?`${state.bag} item${state.bag===1?'':'s'} in your bag · demo only`:'Your bag is empty'),
@@ -1523,12 +1549,33 @@ function renderDash(){
         <div class="db-bar" role="img" aria-label="${r.pct}% sized up"><i style="width:${Math.max(0,Math.min(100,r.pct))}%"></i></div></li>`).join('')}</ul></div>
     <p class="muted small db-foot">Sample numbers for a made-up brand with ${sales} a year in online sales.</p>`;
 }
-const A_DASH={'dash-back':()=>{state.activeStep=2;setTab('store')}};
-const SCREENS=TABS.map(t=>t[0]).concat(['store','fit','dash']);
+const A_DASH={'dash-back':()=>{if(state.mode==='business')goStep(3);else{state.activeStep=2;setTab('store')}},'biz-admin':()=>goStep(state.activeStep===3?4:5)};
+const SCREENS=TABS.map(t=>t[0]).concat(['store','fit','dash','home']);
 function renderScreens(){
   SCREENS.forEach(k=>{document.getElementById('screen-'+k).hidden=state.tab!==k});
   renderTabbar();
-  ({today:renderToday,closet:renderCloset,locker:renderLocker,stylist:renderStylist,me:renderMe,store:renderStore,fit:renderFit,dash:renderDash})[state.tab]();
+  ({today:renderToday,closet:renderCloset,locker:renderLocker,stylist:renderStylist,me:renderMe,store:renderStore,fit:renderFit,dash:renderDash,home:renderHome})[state.tab]();
+}
+
+/* ---------- view chooser (shopper / business modules) ---------- */
+function renderHome(){
+  $('#homeBody').innerHTML=`<div class="hm-top"><div class="wordmark">VYBE</div><p class="hm-tag">Scan once. Know your size at every store.</p></div>
+    <p class="eyebrow">Pick a side to try</p>
+    <button class="hm-card" data-action="mode" data-mode="shopper">
+      <span class="hm-k">For shoppers</span><span class="hm-t">I'm shopping</span>
+      <span class="hm-d">Scan once, then get your size at any partner store, see it on your own 3D avatar, and match it to clothes you already own.</span>
+      <span class="hm-go">Start the shopper demo →</span></button>
+    <button class="hm-card dark" data-action="mode" data-mode="business">
+      <span class="hm-k">For brands</span><span class="hm-t">I run a store</span>
+      <span class="hm-d">Install Vybe on Shopify in minutes, upload your size charts, and see fewer returns and the money saved.</span>
+      <span class="hm-go">Start the business demo →</span></button>
+    <p class="muted small">Sample demo. Northline Denim is a made-up store and every number is a sample. Nothing you add leaves this page.</p>`;
+}
+function setMode(m,step){
+  if(m!=='shopper'&&m!=='business')return;
+  state.mode=m;
+  try{history.replaceState(null,'','#'+m)}catch(e){}
+  goStep(step||1);
 }
 
 /* ---------- onboarding ---------- */
@@ -1712,8 +1759,9 @@ function brandSheet(){
     <button class="btn primary block" data-action="brand-try">Try size ${size} on my avatar</button>`;
 }
 function demoSheet(){
-  return `<div><p class="eyebrow">Demo path · about 3 minutes</p><h2 class="h2">Jump to a step</h2></div>
-    <ol class="steps">${STEPS.map((s,i)=>`<li><button data-action="step" data-step="${i+1}"><span class="n">0${i+1}</span><span><span class="t">${s.t}</span><span class="d">${esc(s.d)}</span></span><span class="time">${s.time}</span></button></li>`).join('')}</ol>
+  return `<div><p class="eyebrow">${state.mode==='business'?'Business demo':'Shopper demo'}</p><h2 class="h2">Jump to a step</h2></div>
+    <div class="modesw">${modeSwitchHTML()}</div>
+    <ol class="steps">${curSteps().map((s,i)=>`<li><button data-action="step" data-step="${i+1}"><span class="n">0${i+1}</span><span><span class="t">${s.t}</span><span class="d">${esc(s.d)}</span></span><span class="time">${s.time}</span></button></li>`).join('')}</ol>
     <button class="btn block" data-action="reset">Reset demo</button>
     <p class="rail-note">Sample demo. Northline Denim is a made-up store and every number here is a sample. Nothing you add leaves this page.</p>`;
 }
@@ -1771,16 +1819,25 @@ function runStylist(text){
   },reduceMotion?100:900);
 }
 function goStep(n){
-  closeSheet();state.activeStep=n;
+  if(!state.mode){state.mode='shopper';try{history.replaceState(null,'','#shopper')}catch(e){}}
+  if(state.mode==='business')return bizStep(n);
+  closeSheet();state.activeStep=n;state.fitMap=n===4;
   if(n===1){state.obOpen=true;state.ob={step:'welcome',height:state.profile.height,photo:null,demo:false,scanning:false}}
   else state.obOpen=false;
   if(n===2)state.tab='store';
   if(n===3){state.tab='fit';state.fitItem='nd-jean';state.fitSize=null}
-  if(n===4){state.tab='fit';if(!state.fitItem)state.fitItem='nd-jean'}
-  if(n===5)state.tab='dash';
+  if(n===4||n===5){state.tab='fit';if(!state.fitItem)state.fitItem='nd-jean'}
   renderAll();
   document.querySelectorAll('.screen').forEach(s=>s.scrollTop=0);
-  if(n===4){const m=$('#fitMatch');if(m)m.scrollIntoView({behavior:reduceMotion?'auto':'smooth',block:'start'})}
+  if(n===5){const m=$('#fitMatch');if(m)m.scrollIntoView({behavior:reduceMotion?'auto':'smooth',block:'start'})}
+}
+function bizStep(n){
+  closeSheet();state.activeStep=n;state.obOpen=false;state.fitMap=false;
+  const sec={1:'install',2:'sizecharts',4:'returns',5:'earnings'}[n];
+  if(sec&&window.Vybe&&Vybe.admin&&Vybe.admin.setSection)Vybe.admin.setSection(sec);
+  state.tab=n===3?'store':'dash';
+  renderAll();
+  document.querySelectorAll('.screen').forEach(s=>s.scrollTop=0);
 }
 function goStepOld(n){
   closeSheet();state.activeStep=n;
@@ -1799,7 +1856,9 @@ function goStepOld(n){
 const A={
   tab:el=>setTab(el.dataset.tab),
   step:el=>goStep(+el.dataset.step),
-  reset:()=>{state=initialState();closeSheet();Object.keys(TEX).forEach(k=>delete TEX[k]);V.key='';renderAll();toast('Demo reset')},
+  reset:()=>{const m=state.mode;state=initialState();closeSheet();Object.keys(TEX).forEach(k=>delete TEX[k]);V.key='';if(window.Vybe&&Vybe.admin&&Vybe.admin.resetUI)Vybe.admin.resetUI();if(m)goStep(1);else renderAll();toast('Demo reset')},
+  mode:el=>setMode(el.dataset.mode,1),
+  home:()=>{state.mode=null;state.obOpen=false;state.tab='home';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}closeSheet();renderAll()},
   'open-demo':()=>openSheet(demoSheet),
   how:el=>openSheet(howSheet(el.dataset.k)),
   'close-sheet':()=>closeSheet(),
@@ -1890,7 +1949,7 @@ if(window.Vybe&&Vybe.boot)try{
 }catch(e){console.error('[vybe] engine bridge',e)}
 /*@@ENGINE_BRIDGE_END@@*/
 
-renderAll();
+{const h=(location.hash||'').replace('#','');if(h==='shopper'||h==='business')setMode(h,1);else renderAll()}
 initThree();
 })();
 </script>

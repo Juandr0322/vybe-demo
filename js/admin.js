@@ -124,7 +124,7 @@
   }
 
   const NAV = [["home", "Home"], ["orders", "Orders"], ["products", "Products"], ["customers", "Customers"], ["analytics", "Analytics"], ["marketing", "Marketing"]];
-  const APP_NAV = [["earnings", "Earnings"], ["fitchecks", "Fit checks"], ["sizecharts", "Size charts"], ["settings", "Settings"]];
+  const APP_NAV = [["install", "Install"], ["earnings", "Earnings"], ["returns", "Returns"], ["fitchecks", "Fit checks"], ["sizecharts", "Size charts"], ["settings", "Settings"]];
   const ICON = {
     home: '<path d="M3 9.5 10 4l7 5.5V16a1 1 0 0 1-1 1h-3.5v-4.5h-5V17H4a1 1 0 0 1-1-1z"/>',
     orders: '<path d="M4 4h12v12H4z"/><path d="M7 8h6M7 11h6"/>',
@@ -144,8 +144,137 @@
     return { d, m, s, r, ok: checkSeries(s, m), net: m.saved - m.planPerYear };
   }
 
+  const SECTIONS = ["install", "earnings", "returns", "fitchecks", "sizecharts"];
+  const check = '<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 10.5 3.2 3L15 6.5"/></svg>';
+
+  // Install: a Shopify app flow in four steps, plus a one-line script for any other site. Demo only, nothing connects.
+  const INSTALL_STEPS = [
+    ["Find Vybe Fit", "In the Shopify App Store"],
+    ["Approve access", "Products, orders and returns"],
+    ["Place the button", "On every product page, no code"],
+    ["You're live", "Shoppers can find their size"],
+  ];
+  function installHTML(api, o) {
+    const esc = api.esc, d = api.DASH;
+    const st = Math.max(0, Math.min(4, +o.install || 0)); // steps finished
+    const store = String(d.brand || "Store");
+    const pos = o.placement === "cart" ? "cart" : "sizes";
+    const stepper = `<ol class="ins-steps" aria-label="Install steps">${INSTALL_STEPS.map(([t, s], i) => {
+      const cls = i < st ? "done" : i === st ? "now" : "";
+      return `<li class="${cls}"${i === st ? ' aria-current="step"' : ""}><span class="ins-n">${i < st ? check : i + 1}</span><span><b>${t}</b><small>${s}</small></span></li>`;
+    }).join("")}</ol>`;
+    let body = "";
+    if (st === 0) body = `
+      <div class="ins-listing">
+        <span class="ins-icon" aria-hidden="true">V</span>
+        <div class="ins-l-main"><p class="adm-sub-t">Shopify App Store · Apparel</p><h2>Vybe Fit: size and fit for clothing</h2>
+          <p>Shoppers scan once and get their size on every product, with a 3D preview and a plain reason. Cut size returns.</p>
+          <ul class="ins-facts"><li><b>Free</b> to install</li><li>Plans from <b>$99/mo</b></li><li>Works with any Online Store 2.0 theme</li></ul></div>
+        <button type="button" class="adm-btn primary" data-action="ins-next">Add app</button>
+      </div>`;
+    else if (st === 1) body = `
+      <div class="ins-card"><h2>Vybe Fit wants to:</h2>
+        <ul class="ins-perms">
+          <li>${check}<span><b>Read products and variants</b><small>To match each size to your size chart</small></span></li>
+          <li>${check}<span><b>Read orders and returns</b><small>To count the size returns Vybe avoids</small></span></li>
+          <li>${check}<span><b>Add an app block to your theme</b><small>The "Find my size" button on product pages</small></span></li>
+        </ul>
+        <p class="ins-privacy">Shopper photos never reach your store or Vybe's servers. Only measurements are shared, and only when the shopper says yes.</p>
+        <div class="ins-acts"><button type="button" class="adm-btn" data-action="ins-back">Back</button><button type="button" class="adm-btn primary" data-action="ins-next">Install app</button></div>
+      </div>`;
+    else if (st === 2) body = `
+      <div class="ins-card"><h2>Where should the button go?</h2><p class="adm-muted">Theme editor · Product page. Drag it anywhere later.</p>
+        <div class="ins-place" role="group" aria-label="Button placement">
+          <button type="button" class="adm-chip" data-action="ins-place" data-p="sizes" aria-pressed="${pos === "sizes"}">Under the size picker</button>
+          <button type="button" class="adm-chip" data-action="ins-place" data-p="cart" aria-pressed="${pos === "cart"}">Under Add to bag</button></div>
+        <div class="ins-pdp" aria-label="Preview of your product page">
+          <div class="ins-pdp-img" aria-hidden="true"></div>
+          <div class="ins-pdp-info"><span class="ins-ln w60"></span><span class="ins-ln w30"></span>
+            <div class="ins-sz"><i>28</i><i>30</i><i>32</i><i>34</i></div>
+            ${pos === "sizes" ? '<span class="ins-vybe">Find my size with Vybe</span>' : ""}
+            <span class="ins-add">Add to bag</span>
+            ${pos === "cart" ? '<span class="ins-vybe">Find my size with Vybe</span>' : ""}</div>
+        </div>
+        <div class="ins-acts"><button type="button" class="adm-btn" data-action="ins-back">Back</button><button type="button" class="adm-btn primary" data-action="ins-next">Save and publish</button></div>
+      </div>`;
+    else body = `
+      <div class="ins-card ins-live"><h2>${check} Vybe Fit is live on ${esc(store)}</h2>
+        <ul class="ins-perms">
+          <li>${check}<span><b>Button on 3 of 3 product pages</b><small>Straight Leg Jean, Wrap Midi Dress, Heavyweight Hoodie</small></span></li>
+          <li>${check}<span><b>Sizes matched for 3 products</b><small>From sample charts. Add your own under Size charts</small></span></li>
+          <li>${check}<span><b>Return tracking on</b><small>Your savings show up under Earnings and Returns</small></span></li>
+        </ul>
+        <div class="ins-acts"><button type="button" class="adm-btn" data-action="adm-nav" data-k="sizecharts">Import size charts</button><button type="button" class="adm-btn primary" data-action="ins-preview">See what shoppers see</button></div>
+      </div>`;
+    return `
+      <div class="adm-title"><h1>Add Vybe Fit to your store</h1><span class="adm-badge" title="Nothing is connected in this demo">Demo install</span></div>
+      <p class="adm-lead">About 5 minutes. No code, no developer.</p>
+      ${stepper}
+      ${body}
+      <section class="adm-card ins-other" aria-labelledby="insOtherT">
+        <h2 id="insOtherT">Not on Shopify?</h2>
+        <p class="adm-muted">Any website can add Vybe with one line before <code>&lt;/body&gt;</code>. WooCommerce and BigCommerce apps are next.</p>
+        <pre class="ins-code"><code>&lt;script src="https://cdn.vybe.example/fit.js" data-store="${esc(store.toLowerCase().replace(/[^a-z0-9]+/g, "-"))}" defer&gt;&lt;/script&gt;</code></pre>
+      </section>
+      <div id="vyCatSlot" hidden></div>`;
+  }
+
+  // Why items come back, before and with Vybe. Only size returns go down; they drop by exactly m.avoided.
+  const REASONS = [["Too small", 0.34, true], ["Too big", 0.26, true], ["Didn't like the style", 0.22, false], ["Damaged or other", 0.18, false]];
+  function returnReasons(m) {
+    const before = spread(m.returns, REASONS.map((r) => r[1]));
+    const sizeIdx = REASONS.map((r, i) => (r[2] ? i : -1)).filter((i) => i >= 0);
+    const cut = spread(m.avoided, sizeIdx.map((i) => before[i]));
+    return REASONS.map((r, i) => {
+      const k = sizeIdx.indexOf(i);
+      return { name: r[0], size: r[2], before: before[i], after: before[i] - (k >= 0 ? cut[k] : 0) };
+    });
+  }
+  function returnsHTML(api, M, o) {
+    const { d, m, s, r } = M;
+    const rows = returnReasons(m);
+    const max = Math.max(...rows.map((x) => x.before), 1);
+    const perMonth = spread(m.returns, s.map(() => 1));
+    const bmax = Math.max(...perMonth, 1);
+    const after = m.returns - m.avoided;
+    const bars = s.map((x, i) => {
+      const b = perMonth[i], a = b - x.avoided;
+      return `<li title="${x.label}: ${fmtN(b)} before, ${fmtN(a)} with Vybe"><span class="rt-col"><i class="rt-b" style="height:${(b / bmax) * 100}%"></i><i class="rt-a" style="height:${(a / bmax) * 100}%"></i></span><span class="rt-m">${x.label}</span></li>`;
+    }).join("");
+    return `
+      <div class="adm-title"><h1>Returns</h1><span class="adm-badge" title="Made-up numbers for a sample brand">Sample numbers</span></div>
+      <section class="adm-card adm-strip" aria-label="Returns, last 12 months">
+        <div class="adm-metric"><div class="adm-mk">Returns before Vybe</div><div class="adm-mv">${fmtN(m.returns)}</div><div class="adm-ms">${r.beforeText} of ${fmtN(m.orders)} orders</div></div>
+        <div class="adm-metric"><div class="adm-mk">Returns with Vybe</div><div class="adm-mv pos">${fmtN(after)}</div><div class="adm-ms">${r.text} return rate</div></div>
+        <div class="adm-metric"><div class="adm-mk">Returns avoided</div><div class="adm-mv pos">${fmtN(m.avoided)}</div><div class="adm-ms">All of them size returns</div></div>
+        <div class="adm-metric"><div class="adm-mk">Cost per return</div><div class="adm-mv">${fmtUSD(d.costPerReturn)}</div><div class="adm-ms">Shipping, handling, resale loss</div></div>
+      </section>
+      <div class="adm-grid rt-grid">
+        <section class="adm-card" aria-labelledby="rtWhyT">
+          <div class="adm-card-h"><div><h2 id="rtWhyT">Why items come back</h2><p class="adm-sub-t">${fmtN(m.returns)} returns a year · grey before, blue with Vybe</p></div></div>
+          <ul class="rt-why">${rows.map((x) => `<li><div class="rt-why-h"><b>${x.name}</b>${x.size ? '<span class="adm-status good">Size</span>' : ""}<span class="rt-why-n">${fmtN(x.before)}${x.after !== x.before ? ` → <b class="pos">${fmtN(x.after)}</b>` : ""}</span></div>
+            <div class="rt-why-bar" role="img" aria-label="${x.name}: ${fmtN(x.before)} before, ${fmtN(x.after)} with Vybe"><i class="rt-b" style="width:${(x.before / max) * 100}%"></i><i class="rt-a" style="width:${(x.after / max) * 100}%"></i></div></li>`).join("")}</ul>
+          <p class="adm-muted">${Math.round((REASONS.filter((x) => x[2]).reduce((t, x) => t + x[1], 0)) * 100)}% of clothing returns are about size. That is the part Vybe goes after.</p>
+        </section>
+        <section class="adm-card" aria-labelledby="rtMonT">
+          <div class="adm-card-h"><div><h2 id="rtMonT">Returns by month</h2><p class="adm-sub-t">Before Vybe vs with Vybe</p></div></div>
+          <ol class="rt-bars" aria-label="Returns each month, before and with Vybe">${bars}</ol>
+          <ul class="adm-legend"><li><i class="rt-sw b"></i>Before Vybe</li><li><i class="rt-sw a"></i>With Vybe</li></ul>
+        </section>
+      </div>
+      <div id="vyCatSlot" hidden></div>`;
+  }
+  function sizeChartsHTML(api) {
+    return `
+      <div class="adm-title"><h1>Size charts</h1><span class="adm-badge" title="Nothing you upload leaves this page">Stays in your browser</span></div>
+      <p class="adm-lead">Use the size chart you already have. Upload a CSV or Excel file, paste from Google Sheets, or drop in a factory tech pack. Vybe reads it, even a messy one, and matches every size. Tap <b>Import size chart</b>, then try a sample file.</p>
+      <div class="adm-catslot" id="vyCatSlot"></div>`;
+  }
+
   function pageHTML(api, o) {
     o = o || {};
+    const section = SECTIONS.includes(o.section) ? o.section : "earnings";
+    const navOn = section === "fitchecks" ? "fitchecks" : section;
     const esc = api.esc, d = api.DASH;
     const M = model(d, api.dashMath, o.now);
     const { m, s, r, net } = M;
@@ -178,10 +307,10 @@
       <ul class="adm-nav adm-nav-store">${NAV.map(([k, l]) => `<li><button type="button" data-action="adm-nav" data-k="${k}">${icon(k)}<span>${l}</span></button></li>`).join("")}</ul>
       <p class="adm-side-h">Apps</p>
       <div class="adm-app">${icon("apps")}<span>Vybe Fit</span></div>
-      <ul class="adm-nav adm-sub">${APP_NAV.map(([k, l]) => `<li><button type="button" data-action="adm-nav" data-k="${k}"${k === "earnings" ? ' aria-current="page" class="on"' : ""}><span>${l}</span></button></li>`).join("")}<li class="adm-more"><button type="button" data-action="adm-nav" data-k="more" aria-label="More admin pages"><span>More</span></button></li></ul>
+      <ul class="adm-nav adm-sub">${APP_NAV.map(([k, l]) => `<li><button type="button" data-action="adm-nav" data-k="${k}"${k === navOn ? ' aria-current="page" class="on"' : ""}><span>${l}</span></button></li>`).join("")}<li class="adm-more"><button type="button" data-action="adm-nav" data-k="more" aria-label="More admin pages"><span>More</span></button></li></ul>
       </div>
     </nav>
-    <div class="adm-main">
+    <div class="adm-main">${section === "install" ? installHTML(api, o) : section === "returns" ? returnsHTML(api, M, o) : section === "sizecharts" ? sizeChartsHTML(api) : `
       <div class="adm-title"><h1>Vybe Fit earnings</h1><span class="adm-badge" title="Made-up numbers for a sample brand">Sample numbers</span></div>
       <div class="adm-chips" role="group" aria-label="Report options">
         <button type="button" class="adm-chip" data-action="adm-range"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="4.5" width="13" height="12" rx="1.5"/><path d="M3.5 8.5h13M7 3v3M13 3v3"/></svg>Last 12 months</button>
@@ -233,14 +362,14 @@
       </section>
 
       <h2 class="adm-sec" id="admSizeCharts">Size charts</h2>
-      <div class="adm-catslot" id="vyCatSlot"></div>
+      <div class="adm-catslot" id="vyCatSlot"></div>`}
     </div>
   </div>
 </div>`;
   }
 
   /* ---------- browser glue ---------- */
-  const ui = { compare: false };
+  const ui = { compare: false, section: "earnings", install: 0, placement: "sizes" };
   let ro = null;
 
   function download(name, text) {
@@ -266,7 +395,7 @@
     const host = document.querySelector((Vy.ANCHORS && Vy.ANCHORS.dashBody) || "#dashBody");
     if (!host) return;
     host.classList.add("adm-host");
-    host.innerHTML = pageHTML(api, { compare: ui.compare });
+    host.innerHTML = pageHTML(api, { compare: ui.compare, section: ui.section, install: ui.install, placement: ui.placement });
     drawChart(api);
     if (ro) ro.disconnect();
     const box = document.getElementById("admChart");
@@ -276,7 +405,7 @@
     }
   }
 
-  Vy.admin = { MONTH_SHAPE, LINE, GOOD, spread, monthLabels, series, checkSeries, rates, runsSmallText, statusOf, chartSVG, csv, model, pageHTML, fmtUSD, fmtN };
+  Vy.admin = { setSection: (k) => { if (SECTIONS.includes(k)) ui.section = k; }, resetUI: () => { ui.compare = false; ui.section = "earnings"; ui.install = 0; ui.placement = "sizes"; }, ui, SECTIONS, returnReasons, installHTML, returnsHTML, MONTH_SHAPE, LINE, GOOD, spread, monthLabels, series, checkSeries, rates, runsSmallText, statusOf, chartSVG, csv, model, pageHTML, fmtUSD, fmtN };
 
   const W = (Vy.wrapImpl = Vy.wrapImpl || {});
   W.renderDash = (orig) => function () {
@@ -286,19 +415,26 @@
   };
 
   if (Vy.onBoot) Vy.onBoot((api) => {
-    const soon = "Sample admin: only Earnings is live";
+    const soon = "Not part of this demo";
+    const top = () => { const sc = document.getElementById("screen-dash"); if (sc) sc.scrollTop = 0; };
+    const step = { install: 1, sizecharts: 2, returns: 4, earnings: 5 };
+    const go = (k) => { ui.section = k; if (step[k]) api.state.activeStep = step[k]; api.renderAll(); top(); };
     Object.assign(api.A, {
       "adm-nav": (el) => {
         const k = el && el.dataset && el.dataset.k;
-        if (k === "earnings") { const sc = document.getElementById("screen-dash"); if (sc) sc.scrollTop = 0; return; }
-        if (k === "sizecharts") {
-          const sec = document.getElementById("admSizeCharts");
-          if (sec) sec.scrollIntoView({ behavior: api.reduceMotion ? "auto" : "smooth", block: "start" });
-          if (api.A["cat-import"]) api.A["cat-import"]();
+        if (k === "install" || k === "earnings" || k === "returns" || k === "sizecharts") { go(k); return; }
+        if (k === "fitchecks") {
+          go("earnings");
+          const t = document.getElementById("admRunsT");
+          if (t) t.scrollIntoView({ behavior: api.reduceMotion ? "auto" : "smooth", block: "start" });
           return;
         }
         api.toast(soon);
       },
+      "ins-next": () => { ui.install = Math.min(3, ui.install + 1); api.renderAll(); top(); if (ui.install === 3) api.toast("Installed. The button is live on your product pages"); },
+      "ins-back": () => { ui.install = Math.max(0, ui.install - 1); api.renderAll(); top(); },
+      "ins-place": (el) => { ui.placement = el && el.dataset && el.dataset.p === "cart" ? "cart" : "sizes"; api.renderAll(); },
+      "ins-preview": () => api.goStep(3),
       "adm-range": () => api.toast("Sample data covers the last 12 months only"),
       "adm-compare": () => { ui.compare = !ui.compare; api.renderAll(); },
       "adm-export": () => {
